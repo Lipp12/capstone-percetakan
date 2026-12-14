@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatRupiah } from "@/lib/utils";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Star } from "lucide-react";
 import ProductImage from "./ProductImage";
 
 interface ProductProps {
@@ -13,6 +13,9 @@ interface ProductProps {
     basePrice: number;
     unit: string;
     imageUrl?: string | null;
+    _count?: {
+      reviews: number;
+    };
     materials?: Array<{
       material: {
         name: string;
@@ -74,12 +77,20 @@ export default function ProductCard({ product, index = 0 }: ProductProps) {
         <div className="flex flex-col gap-2 mb-1">
           <div className="flex items-start justify-between gap-2">
             <h3 className="font-epilogue font-bold text-lg text-on-surface tracking-tight line-clamp-1">
-              {product.name}
+              <Link href={`/katalog/${product.slug}`} aria-label={`Lihat katalog ${product.name}`}>
+                {product.name}
+              </Link>
             </h3>
           </div>
           <p className="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
             {product.description}
           </p>
+          {!!product._count?.reviews && (
+            <p className="flex items-center gap-1 text-xs font-semibold text-amber-700">
+              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+              {product._count.reviews} ulasan pelanggan
+            </p>
+          )}
         </div>
 
         {/* Pilihan Bahan yang Tersedia */}

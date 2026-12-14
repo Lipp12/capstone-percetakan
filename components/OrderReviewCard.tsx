@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Star, MessageSquare, CheckCircle2, AlertCircle, Loader2, Edit3 } from "lucide-react";
+import { Star, MessageSquare, CheckCircle2, AlertCircle, Loader2, Edit3, ImagePlus } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 
 interface ExistingReview {
   id: string;
   rating: number;
   comment?: string | null;
+  imageUrl?: string | null;
   createdAt: string | Date;
 }
 
@@ -41,9 +42,18 @@ export default function OrderReviewCard({
   const [rating, setRating] = useState<number>(initialReview?.rating || 5);
   const [hoverRating, setHoverRating] = useState<number>(0);
   const [comment, setComment] = useState<string>(initialReview?.comment || "");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(initialReview?.imageUrl || null);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [loadingInitial, setLoadingInitial] = useState<boolean>(initialReview === undefined);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+
+  useEffect(() => {
+    if (!imageFile) return;
+    const previewUrl = URL.createObjectURL(imageFile);
+    setImagePreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [imageFile]);
 
   // Ambil data ulasan secara otomatis jika tidak disediakan via props
   useEffect(() => {
@@ -55,6 +65,7 @@ export default function OrderReviewCard({
             setReview(data.review);
             setRating(data.review.rating);
             setComment(data.review.comment || "");
+            setImagePreview(data.review.imageUrl || null);
             setIsEditing(false);
           }
         })
@@ -85,10 +96,14 @@ export default function OrderReviewCard({
     setFeedback(null);
 
     try {
+      const formData = new FormData();
+      formData.set("rating", String(rating));
+      formData.set("comment", comment);
+      if (imageFile) formData.set("image", imageFile);
+
       const res = await fetch(`/api/orders/${orderId}/review`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rating, comment }),
+        body: formData,
       });
 
       const data = await res.json();
@@ -191,7 +206,17 @@ export default function OrderReviewCard({
               Tidak ada ulasan tertulis.
             </p>
           )}
+          {review.imageUrl && (
+            <img
+              src={review.imageUrl}
+              alt={`Foto ulasan untuk ${productName}`}
+              className="mt-3 max-h-72 w-auto max-w-full rounded-xl border border-amber-100 object-contain"
+            />
+          )}
         </div>
+        <p className="text-xs text-emerald-800">
+          Ulasan ini tampil di katalog produk {productName}.
+        </p>
       </div>
     );
   }
@@ -209,6 +234,9 @@ export default function OrderReviewCard({
           </h2>
           <p className="text-xs text-slate-500 mt-1">
             Berikan nilai dan masukan untuk pesanan <strong>#{orderNumber}</strong> ({productName}).
+          </p>
+          <p className="mt-2 text-xs text-emerald-700">
+            Setelah dikirim, ulasan Anda akan tampil di katalog produk {productName}.
           </p>
         </div>
         {review && (
@@ -301,6 +329,39 @@ export default function OrderReviewCard({
             placeholder="Ceritakan kepuasan Anda terhadap ketajaman warna, kualitas bahan, kecepatan selesai, atau pelayanan kami..."
             className="w-full rounded-2xl border border-slate-200 p-3.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 transition resize-none"
           />
+        </div>
+
+        <div>
+          <label
+            htmlFor="review-photo"
+            className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-700"
+          >
+            <ImagePlus className="h-4 w-4 text-slate-400" />
+            Foto hasil cetak (Opsional)
+          </label>
+          <input
+            id="review-photo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(event) => {
+              const file = event.target.files?.[0] || null;
+              setImageFile(file);
+            }}
+            className="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-slate-200"
+          />
+          <p className="mt-1 text-[11px] text-slate-500">Format JPG, PNG, atau WEBP. Maksimal 5 MB.</p>
+          {imagePreview && (
+            <div className="mt-3">
+              <img
+                src={imagePreview}
+                alt="Pratinjau foto ulasan"
+                className="max-h-56 w-auto max-w-full rounded-xl border border-slate-200 object-contain"
+              />
+              {review?.imageUrl && !imageFile && (
+                <p className="mt-1 text-[11px] text-slate-500">Foto tersimpan. Pilih foto lain untuk menggantinya.</p>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Tombol Simpan */}

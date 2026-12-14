@@ -4,6 +4,7 @@ import Link from "next/link";
 import { formatRupiah } from "@/lib/utils";
 import ProductImage from "@/components/ProductImage";
 import { ArrowLeft, ArrowRight, Check, Layers, ShieldCheck, Tag, Sparkles } from "lucide-react";
+import ProductReviews from "@/components/ProductReviews";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,28 @@ export default async function ProductDetailPage({ params }: Props) {
   }
 
   const finishings = await prisma.finishing.findMany();
+  const [reviews, reviewSummary] = await Promise.all([
+    prisma.$queryRaw<Array<{
+      id: string;
+      rating: number;
+      comment: string | null;
+      imageUrl: string | null;
+      createdAt: Date;
+    }>>`
+      SELECT "id", "rating", "comment", "imageUrl", "createdAt"
+      FROM "Review"
+      WHERE "productId" = ${product.id}
+      ORDER BY "createdAt" DESC
+      LIMIT 5;
+    `,
+    prisma.$queryRaw<Array<{ totalReviews: number; averageRating: number | null }>>`
+      SELECT COUNT(*) AS "totalReviews", AVG("rating") AS "averageRating"
+      FROM "Review"
+      WHERE "productId" = ${product.id};
+    `,
+  ]);
+  const totalReviews = Number(reviewSummary[0]?.totalReviews || 0);
+  const averageRating = reviewSummary[0]?.averageRating ?? null;
 
   return (
     <div className="space-y-6">
@@ -155,6 +178,13 @@ export default async function ProductDetailPage({ params }: Props) {
           </div>
         </div>
       </div>
+
+      <ProductReviews
+        productName={product.name}
+        reviews={reviews}
+        totalReviews={totalReviews}
+        averageRating={averageRating}
+      />
     </div>
   );
 }

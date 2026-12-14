@@ -90,22 +90,19 @@ export default async function OrderReviewPage({ params }: Props) {
     );
   }
 
-  // Ambil data ulasan jika sudah ada
-  let existingReview: any = null;
-  try {
-    if ((prisma as any).review) {
-      existingReview = await (prisma as any).review.findUnique({
-        where: { orderId: order.id },
-      });
-    } else {
-      const rows: any[] = await prisma.$queryRaw`
-        SELECT * FROM "Review" WHERE "orderId" = ${order.id} LIMIT 1;
-      `;
-      existingReview = rows.length > 0 ? rows[0] : null;
-    }
-  } catch (err) {
-    console.warn("[OrderReviewPage] Belum dapat memuat review:", err);
-  }
+  const reviews = await prisma.$queryRaw<Array<{
+    id: string;
+    rating: number;
+    comment: string | null;
+    imageUrl: string | null;
+    createdAt: Date;
+  }>>`
+    SELECT "id", "rating", "comment", "imageUrl", "createdAt"
+    FROM "Review"
+    WHERE "orderId" = ${order.id}
+    LIMIT 1;
+  `;
+  const existingReview = reviews[0] || null;
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">

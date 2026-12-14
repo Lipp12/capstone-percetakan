@@ -24,8 +24,6 @@ import {
   Tag,
   BookOpen,
   Package,
-  Gift,
-  CloudUpload,
   Sparkles,
   ChevronRight,
 } from "lucide-react";
@@ -68,7 +66,10 @@ export default async function CustomerDashboardPage({ searchParams }: DashboardP
   const products = await prisma.product.findMany({
     where: productWhere,
     orderBy: productOrderBy,
-    include: { materials: { include: { material: true } } },
+    include: {
+      materials: { include: { material: true } },
+      _count: { select: { reviews: true } },
+    },
   });
 
   const orders = await prisma.order.findMany({
@@ -211,51 +212,13 @@ export default async function CustomerDashboardPage({ searchParams }: DashboardP
         </div>
       </section>
 
-      {/* Promotion cards */}
-      <section className="grid gap-3 px-4 py-5 sm:px-6 md:grid-cols-2 lg:px-8">
-        <div className="relative overflow-hidden rounded-2xl bg-secondary-fixed/70 p-5 sm:p-6">
-          <span className="inline-flex rounded-full bg-secondary px-2 py-1 font-label-caps text-[10px] uppercase text-on-secondary">
-            Promo Eksklusif
-          </span>
-          <h3 className="mt-3 max-w-sm font-epilogue text-xl font-bold text-on-secondary-fixed">
-            Paket Cetak Hemat untuk Usaha Anda
-          </h3>
-          <p className="mt-1 max-w-md text-xs text-on-secondary-fixed/80">
-            Pilih produk favorit dan dapatkan harga cetak terbaik untuk pesanan rutin.
-          </p>
-          <Link
-            href="/katalog"
-            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-surface-container-lowest px-4 py-2 text-xs font-bold text-on-surface shadow-sm"
-          >
-            <Gift className="h-4 w-4" /> Lihat Promo
-          </Link>
-        </div>
-        <div className="relative overflow-hidden rounded-2xl bg-tertiary-container/70 p-5 sm:p-6">
-          <span className="inline-flex rounded-full bg-tertiary px-2 py-1 font-label-caps text-[10px] uppercase text-on-tertiary">
-            Prepress Cepat
-          </span>
-          <h3 className="mt-3 max-w-sm font-epilogue text-xl font-bold text-on-tertiary-fixed">
-            Unggah desain dan mulai cetak
-          </h3>
-          <p className="mt-1 max-w-md text-xs text-on-tertiary-fixed/80">
-            Kirim file desain Anda dan pantau progress produksi secara mudah.
-          </p>
-          <Link
-            href="/katalog"
-            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-surface-container-lowest px-4 py-2 text-xs font-bold text-on-surface shadow-sm"
-          >
-            <CloudUpload className="h-4 w-4" /> Upload File Cetak
-          </Link>
-        </div>
-      </section>
-
       {/* Rejected design notification */}
       {rejectedDesignOrders.length > 0 && (
-        <section className="mx-4 mb-5 rounded-2xl border border-error/20 bg-error-container/35 p-4 sm:mx-6 lg:mx-8">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-error-container text-error">
-                <AlertTriangle className="h-5 w-5" />
+        <section className="mb-4 rounded-2xl border border-error/20 bg-error-container/35 p-3 sm:p-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-error-container text-error">
+                <AlertTriangle className="h-4 w-4" />
               </div>
               <div>
                 <h2 className="text-sm font-bold text-error">Desain perlu diperbaiki</h2>
@@ -266,13 +229,13 @@ export default async function CustomerDashboardPage({ searchParams }: DashboardP
             </div>
             <Link
               href={`/order/${rejectedDesignOrders[0].id}/upload`}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-error px-4 py-2 text-xs font-bold text-on-error"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-error px-3 py-1.5 text-xs font-bold text-on-error"
             >
-              <Upload className="h-4 w-4" /> Unggah Revisi
+              <Upload className="h-3.5 w-3.5" /> Unggah Revisi
             </Link>
           </div>
           {rejectedDesignOrders.slice(0, 2).map((order) => (
-            <div key={order.id} className="mt-3 rounded-xl bg-surface-container-lowest p-3">
+            <div key={order.id} className="mt-2 rounded-xl bg-surface-container-lowest p-2.5">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-xs font-bold text-on-surface">{order.orderNumber}</p>
@@ -332,21 +295,21 @@ export default async function CustomerDashboardPage({ searchParams }: DashboardP
 
       {/* Recent orders */}
       <section className="px-4 pb-8 sm:px-6 lg:px-8">
-        <div className="overflow-hidden rounded-2xl border border-outline-variant/50 bg-surface-container-lowest">
-          <div className="flex items-center justify-between border-b border-outline-variant/40 p-4 sm:p-5">
+        <div className="w-full">
+          <div className="mb-4 flex items-center justify-between gap-3">
             <div>
-              <h2 className="font-epilogue text-lg font-bold text-on-surface">Pesanan Terkini</h2>
+              <h2 className="font-epilogue text-xl font-bold text-on-surface">Pesanan Terkini</h2>
               <p className="mt-0.5 text-xs text-on-surface-variant">
                 Progress transaksi pesanan Anda
               </p>
             </div>
-            <Link href="/orders" className="flex items-center gap-1 text-xs font-bold text-primary">
+            <Link href="/orders" className="flex shrink-0 items-center gap-1 text-xs font-bold text-primary">
               Semua Pesanan <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
           {orders.length === 0 ? (
-            <div className="p-10 text-center">
+            <div className="rounded-xl border border-outline-variant/50 bg-surface-container-lowest p-10 text-center">
               <ShoppingBag className="mx-auto h-8 w-8 text-outline" />
               <p className="mt-2 text-sm font-bold text-on-surface">Belum ada pesanan</p>
               <p className="mt-1 text-xs text-on-surface-variant">
@@ -357,35 +320,40 @@ export default async function CustomerDashboardPage({ searchParams }: DashboardP
               </Link>
             </div>
           ) : (
-            <div className="divide-y divide-outline-variant/30">
-              {orders.slice(0, 5).map((order) => (
-                <div key={order.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-on-surface">{order.orderNumber}</span>
-                      <OrderStatusBadge status={order.status} size="sm" />
+            <div className="space-y-2.5">
+              {orders.slice(0, 4).map((order) => (
+                <article key={order.id} className="flex flex-col gap-3 rounded-xl border border-outline-variant/50 bg-surface-container-lowest p-3.5 sm:flex-row sm:items-center sm:gap-4 sm:p-4">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-outline-variant/50 bg-surface-container-low">
+                      <ImageIcon className="h-4 w-4 text-primary" />
                     </div>
-                    <p className="mt-1 text-xs font-medium text-on-surface-variant">
-                      {order.product.name}
-                      {order.material ? ` • ${order.material.name}` : ""}
-                    </p>
-                    <p className="mt-1 text-[11px] text-on-surface-variant/70">
-                      {order.quantity} {order.product.unit} • {formatDate(order.createdAt)}
-                    </p>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-bold text-on-surface">{order.orderNumber}</span>
+                        <OrderStatusBadge status={order.status} size="sm" />
+                      </div>
+                      <p className="mt-1 truncate text-xs font-medium text-on-surface-variant">
+                        {order.product.name}
+                        {order.material ? ` • ${order.material.name}` : ""}
+                      </p>
+                      <p className="mt-1 text-[10px] text-on-surface-variant/70">
+                        {order.quantity} {order.product.unit} • {formatDate(order.createdAt)}
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between gap-3 sm:justify-end">
-                    <div className="text-right">
-                      <span className="block text-[10px] text-on-surface-variant">Total</span>
+                  <div className="flex items-center justify-between gap-3 pl-12 sm:shrink-0 sm:justify-end sm:pl-0">
+                    <div className="min-w-[92px] text-right">
+                      <span className="block text-[9px] uppercase text-on-surface-variant/70">Total</span>
                       <span className="text-sm font-bold text-on-surface">{formatRupiah(order.totalPrice)}</span>
                     </div>
-                    <Link href={`/orders/${order.id}/tracking`} className="rounded-lg border border-outline-variant px-3 py-2 text-xs font-bold text-on-surface-variant">
+                    <Link href={`/orders/${order.id}/tracking`} className="rounded-xl border border-outline-variant/70 bg-surface-container-low px-3 py-2 text-[11px] font-bold text-on-surface hover:bg-surface-container">
                       Tracking
                     </Link>
                     <Link
                       href={order.status === "DESIGN_REJECTED"
                         ? `/order/${order.id}/upload`
                         : `/order/${order.productId}?repeatOrderId=${order.id}`}
-                      className="rounded-lg border border-outline-variant p-2 text-on-surface-variant"
+                      className="rounded-xl border border-outline-variant/70 bg-surface-container-low p-2 text-on-surface-variant hover:bg-surface-container"
                       title="Pesan lagi"
                     >
                       {order.status === "DESIGN_REJECTED"
@@ -393,7 +361,7 @@ export default async function CustomerDashboardPage({ searchParams }: DashboardP
                         : <RefreshCw className="h-4 w-4" />}
                     </Link>
                   </div>
-                </div>
+                </article>
               ))}
             </div>
           )}

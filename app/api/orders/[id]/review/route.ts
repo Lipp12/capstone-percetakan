@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { uploadFileBuffer } from "@/lib/upload";
 import { randomUUID } from "crypto";
 import { z } from "zod";
 
@@ -23,34 +24,38 @@ export async function GET(
       );
     }
 
-    // Gunakan prisma.review jika sudah dikenali runtime, atau fallback ke query SQL
-    if ((prisma as any).review) {
-      const review = await (prisma as any).review.findUnique({
-        where: { orderId: params.id },
-        include: {
-          user: { select: { name: true, email: true } },
-        },
-      });
-      return NextResponse.json({ review });
+    const user = session.user as { id?: string; role?: string };
+    if (user.role !== "CUSTOMER" || !user.id) {
+      return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
     }
 
-    const rows: any[] = await prisma.$queryRaw`
-      SELECT r.*, u.name as "userName", u.email as "userEmail"
-      FROM "Review" r
-      JOIN "User" u ON r."userId" = u.id
-      WHERE r."orderId" = ${params.id}
+    const order = await prisma.order.findFirst({
+      where: { id: params.id, userId: user.id, status: "COMPLETED" },
+      select: { id: true },
+    });
+    if (!order) {
+      return NextResponse.json({ error: "Pesanan tidak ditemukan" }, { status: 404 });
+    }
+
+    const reviews = await prisma.$queryRaw<Array<{
+      id: string;
+      orderId: string;
+      userId: string;
+      productId: string;
+      rating: number;
+      comment: string | null;
+      imageUrl: string | null;
+      createdAt: Date;
+      updatedAt: Date;
+    }>>`
+      SELECT "id", "orderId", "userId", "productId", "rating", "comment",
+             "imageUrl", "createdAt", "updatedAt"
+      FROM "Review"
+      WHERE "orderId" = ${order.id}
       LIMIT 1;
     `;
 
-    const review =
-      rows.length > 0
-        ? {
-            ...rows[0],
-            user: { name: rows[0].userName, email: rows[0].userEmail },
-          }
-        : null;
-
-    return NextResponse.json({ review });
+    return NextResponse.json({ review: reviews[0] || null });
   } catch (error: any) {
     console.error("[Review GET Error]:", error);
     return NextResponse.json(
@@ -73,11 +78,10 @@ export async function POST(
       );
     }
 
-    const userId = (session.user as any).id;
-    const userRole = (session.user as any).role;
+    const user = session.user as { id?: string; role?: string };
 
     // Validasi khusus akun pelanggan
-    if (userRole !== "CUSTOMER") {
+    if (user.role !== "CUSTOMER" || !user.id) {
       return NextResponse.json(
         { error: "Fitur pemberian ulasan hanya dapat diakses oleh akun Pelanggan." },
         { status: 403 }
@@ -85,22 +89,14 @@ export async function POST(
     }
 
     // Ambil data pesanan
-    const order = await prisma.order.findUnique({
-      where: { id: params.id },
+    const order = await prisma.order.findFirst({
+      where: { id: params.id, userId: user.id },
     });
 
     if (!order) {
       return NextResponse.json(
         { error: "Pesanan tidak ditemukan." },
         { status: 404 }
-      );
-    }
-
-    // Pastikan pesanan adalah milik pelanggan yang sedang login
-    if (order.userId !== userId) {
-      return NextResponse.json(
-        { error: "Akses ditolak. Anda hanya dapat memberi ulasan pada pesanan milik Anda sendiri." },
-        { status: 403 }
       );
     }
 
@@ -115,8 +111,23 @@ export async function POST(
     }
 
     // Validasi payload (rating & komentar)
-    const body = await req.json();
-    const parsed = reviewSchema.safeParse(body);
+    const isMultipart = req.headers
+      .get("content-type")
+      ?.includes("multipart/form-data");
+    let image: FormDataEntryValue | null = null;
+    let reviewInput: unknown;
+    if (isMultipart) {
+      const body = await req.formData();
+      image = body.get("image");
+      reviewInput = {
+        rating: Number(body.get("rating")),
+        comment: body.get("comment") || "",
+      };
+    } else {
+      reviewInput = await req.json();
+    }
+
+    const parsed = reviewSchema.safeParse(reviewInput);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message || "Data ulasan tidak valid." },
@@ -126,37 +137,90 @@ export async function POST(
 
     const { rating, comment } = parsed.data;
     const cleanComment = comment?.trim() || null;
+    let imageUrl: string | undefined;
 
-    let review: any;
+    if (image !== null && image !== "") {
+      if (!(image instanceof File) || image.size === 0) {
+        return NextResponse.json({ error: "Foto ulasan tidak valid." }, { status: 400 });
+      }
 
-    if ((prisma as any).review) {
-      // Jalur ORM Prisma jika runtime model sudah ter-refresh
-      review = await (prisma as any).review.upsert({
-        where: { orderId: order.id },
-        create: {
-          orderId: order.id,
-          userId: order.userId,
-          productId: order.productId,
-          rating,
-          comment: cleanComment,
-        },
-        update: {
-          rating,
-          comment: cleanComment,
-        },
-      });
-    } else {
-      // Fallback SQL langsung ke PostgreSQL (kebal terhadap caching node_modules di Next.js dev server)
-      const newId = "rev_" + randomUUID().replace(/-/g, "").slice(0, 20);
-      const rows: any[] = await prisma.$queryRaw`
-        INSERT INTO "Review" ("id", "orderId", "userId", "productId", "rating", "comment", "createdAt", "updatedAt")
-        VALUES (${newId}, ${order.id}, ${order.userId}, ${order.productId}, ${rating}, ${cleanComment}, NOW(), NOW())
-        ON CONFLICT ("orderId")
-        DO UPDATE SET "rating" = ${rating}, "comment" = ${cleanComment}, "updatedAt" = NOW()
-        RETURNING *;
-      `;
-      review = rows[0];
+      const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+      if (!allowedTypes.includes(image.type)) {
+        return NextResponse.json(
+          { error: "Format foto harus JPG, PNG, atau WEBP." },
+          { status: 400 }
+        );
+      }
+      if (image.size > 5 * 1024 * 1024) {
+        return NextResponse.json(
+          { error: "Ukuran foto maksimal 5 MB." },
+          { status: 400 }
+        );
+      }
+
+      const buffer = Buffer.from(await image.arrayBuffer());
+      const isJpeg = buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+      const isPng =
+        buffer.length >= 8 &&
+        buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+      const isWebp =
+        buffer.toString("ascii", 0, 4) === "RIFF" &&
+        buffer.toString("ascii", 8, 12) === "WEBP";
+      const matchesMimeType =
+        (image.type === "image/jpeg" && isJpeg) ||
+        (image.type === "image/png" && isPng) ||
+        (image.type === "image/webp" && isWebp);
+
+      if (!matchesMimeType) {
+        return NextResponse.json(
+          { error: "Isi file tidak sesuai dengan format gambar yang dipilih." },
+          { status: 400 }
+        );
+      }
+
+      imageUrl = await uploadFileBuffer(
+        buffer,
+        "reviews",
+        image.name,
+        "image"
+      );
     }
+
+    const reviews = await prisma.$queryRaw<Array<{
+      id: string;
+      orderId: string;
+      userId: string;
+      productId: string;
+      rating: number;
+      comment: string | null;
+      imageUrl: string | null;
+      createdAt: Date;
+      updatedAt: Date;
+    }>>`
+      INSERT INTO "Review" (
+        "id", "orderId", "userId", "productId", "rating", "comment",
+        "imageUrl", "createdAt", "updatedAt"
+      )
+      VALUES (
+        ${`rev_${randomUUID().replace(/-/g, "")}`},
+        ${order.id},
+        ${order.userId},
+        ${order.productId},
+        ${rating},
+        ${cleanComment},
+        ${imageUrl ?? null},
+        CURRENT_TIMESTAMP,
+        CURRENT_TIMESTAMP
+      )
+      ON CONFLICT ("orderId") DO UPDATE SET
+        "rating" = excluded."rating",
+        "comment" = excluded."comment",
+        "imageUrl" = COALESCE(excluded."imageUrl", "imageUrl"),
+        "updatedAt" = CURRENT_TIMESTAMP
+      RETURNING "id", "orderId", "userId", "productId", "rating", "comment",
+                "imageUrl", "createdAt", "updatedAt";
+    `;
+    const review = reviews[0];
 
     return NextResponse.json({
       success: true,
