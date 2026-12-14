@@ -75,6 +75,7 @@ export default async function KatalogPage({ searchParams }: Props) {
       materials: {
         include: { material: true },
       },
+      _count: { select: { reviews: true } },
     },
   });
 

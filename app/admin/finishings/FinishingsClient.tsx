@@ -41,6 +41,11 @@ export default function FinishingsClient({ initialFinishings }: Props) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (unit.trim() === "0") {
+      setError("Satuan tidak boleh 0");
+      return;
+    }
+
     setLoading(true);
     setError("");
 
@@ -56,7 +61,7 @@ export default function FinishingsClient({ initialFinishings }: Props) {
         body: JSON.stringify({
           name,
           price: Number(price),
-          unit,
+          unit: unit.trim(),
         }),
       });
 

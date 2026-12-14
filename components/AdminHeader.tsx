@@ -122,19 +122,6 @@ export default function AdminHeader() {
           />
         </div>
 
-        <div className="hidden flex-1 items-center justify-end xl:flex">
-          <span className="mr-2 inline-flex items-center gap-1.5 rounded-full bg-surface-container-high px-3 py-1 font-label-sm text-label-sm text-on-surface">
-            <span className="h-2 w-2 rounded-full bg-cmyk-cyan" />
-            FOGRA39 Calibrated
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-high px-3 py-1 font-label-sm text-label-sm text-on-surface">
-            <span className="material-symbols-outlined text-[14px] text-cmyk-cyan">
-              sync
-            </span>
-            Sync Otomatis
-          </span>
-        </div>
-
         {/* Notifikasi pesanan */}
         <div className="relative" ref={notifRef}>
           <button

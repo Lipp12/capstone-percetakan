@@ -211,20 +211,9 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* Ticker bar */}
-      <div className="mt-20 w-full bg-[#fed9e1] overflow-hidden">
-        <div className="whitespace-nowrap py-2 text-[11px] font-extrabold uppercase tracking-widest text-[#795d64] animate-[marquee_28s_linear_infinite]">
-          <span className="mx-6">✦ Percetakan &amp; Digital Printing</span>
-          <span className="mx-6">Kertas Seni Impor 310gsm</span>
-          <span className="mx-6">Cetak Custom &amp; Kemasan Ramah Lingkungan</span>
-          <span className="mx-6">Garansi Presisi Warna 100%</span>
-          <span className="mx-6">Pengiriman Aman &amp; Cepat</span>
-        </div>
-      </div>
-
       {/* Main content */}
       <main
-        className="flex-1 flex items-center justify-center px-4 sm:px-10 py-10 sm:py-14"
+        className="mt-20 flex-1 flex items-center justify-center px-4 sm:px-10 py-10 sm:py-14"
         style={{
           backgroundImage: "url('/login-pattern-stars.png')",
           backgroundRepeat: "repeat",

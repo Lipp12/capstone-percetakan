@@ -5,12 +5,14 @@ import { formatRupiah } from "@/lib/utils";
 import { getPaymentAwareOrderStatus } from "@/lib/order-rules";
 import Link from "next/link";
 import { ArrowLeft, Search, Package, Clock, CheckCircle2, AlertCircle, XCircle, RefreshCw, FileCheck, Printer, Scissors, PackageCheck } from "lucide-react";
+import CompleteOrderButton from "@/components/CompleteOrderButton";
 
 export const dynamic = "force-dynamic";
 
 interface OrdersPageProps {
   searchParams: {
     status?: string;
+    q?: string;
   };
 }
 
@@ -49,6 +51,35 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
       order.statusHistory.map((history) => history.status)
     ),
   }));
+  const searchQuery = searchParams.q?.trim() || "";
+  const normalizedSearchQuery = searchQuery
+    .replace(/^#/, "")
+    .trim()
+    .toLocaleLowerCase("id-ID");
+  const exactOrderMatch = normalizedSearchQuery
+    ? displayOrders.find(
+        (order) =>
+          order.orderNumber.toLocaleLowerCase("id-ID") === normalizedSearchQuery
+      ) ||
+      displayOrders.find(
+        (order) => order.id.toLocaleLowerCase("id-ID") === normalizedSearchQuery
+      )
+    : undefined;
+  const isOrderIdentifierQuery =
+    searchQuery.startsWith("#") ||
+    /^ORD-/i.test(normalizedSearchQuery) ||
+    /^c[a-z0-9]{24}$/i.test(normalizedSearchQuery);
+  const searchedOrders = !searchQuery
+    ? displayOrders
+    : !normalizedSearchQuery
+    ? []
+    : exactOrderMatch
+    ? [exactOrderMatch]
+    : isOrderIdentifierQuery
+    ? []
+    : displayOrders.filter((order) =>
+        order.product.name.toLocaleLowerCase("id-ID").includes(normalizedSearchQuery)
+      );
 
   const statusConfig: Record<string, { label: string; color: string; icon: any }> = {
     PENDING_PAYMENT: { label: "Belum Bayar", color: "bg-amber-100 text-amber-800 border-amber-300", icon: Clock },
@@ -77,7 +108,7 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
   const activeFilter = filterTabs.some((tab) => tab.id === requestedFilter)
     ? requestedFilter
     : "all";
-  const filteredOrders = displayOrders.filter((order) => {
+  const filteredOrders = searchedOrders.filter((order) => {
     switch (activeFilter) {
       case "pending":
         return order.displayStatus === "PENDING_PAYMENT";
@@ -95,6 +126,14 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
         return true;
     }
   });
+
+  function getOrdersHref(status: string) {
+    const params = new URLSearchParams();
+    if (status !== "all") params.set("status", status);
+    if (searchQuery) params.set("q", searchQuery);
+    const queryString = params.toString();
+    return queryString ? `/orders?${queryString}` : "/orders";
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -174,7 +213,7 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
           {filterTabs.map((tab) => (
             <Link
               key={tab.id}
-              href={tab.id === "all" ? "/orders" : `/orders?status=${tab.id}`}
+              href={getOrdersHref(tab.id)}
               aria-current={activeFilter === tab.id ? "page" : undefined}
               className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
                 activeFilter === tab.id
@@ -186,31 +225,48 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
             </Link>
           ))}
         </div>
-        <div className="relative min-w-[280px]">
+        <form action="/orders" method="GET" className="relative min-w-[280px]">
           <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-outline">
             <Search className="w-4 h-4" />
           </span>
+          {activeFilter !== "all" && (
+            <input type="hidden" name="status" value={activeFilter} />
+          )}
           <input
             type="text"
+            name="q"
+            defaultValue={searchQuery}
             placeholder="Cari nomor pesanan atau produk..."
             className="w-full pl-10 pr-4 py-2.5 bg-surface-container-lowest border border-outline-variant rounded-2xl text-xs sm:text-sm text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
           />
-        </div>
+          <button type="submit" className="sr-only">Cari pesanan</button>
+        </form>
       </div>
 
       {/* Order list */}
       <div className="space-y-4">
         {filteredOrders.length === 0 && (
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-3xl p-12 text-center">
+          <div
+            role={searchQuery && searchedOrders.length === 0 ? "alert" : undefined}
+            className="bg-surface-container-lowest border border-outline-variant rounded-3xl p-12 text-center"
+          >
             <Package className="w-12 h-12 text-outline mx-auto mb-3" />
             <p className="text-on-surface-variant text-sm">
-              {displayOrders.length === 0 ? "Belum ada pesanan." : "Tidak ada pesanan pada kategori ini."}
+              {searchQuery && searchedOrders.length === 0
+                ? "ID pesanan yang Anda masukkan tidak tersedia. Silakan periksa kembali ID pesanan Anda."
+                : displayOrders.length === 0
+                ? "Belum ada pesanan."
+                : "Tidak ada pesanan pada kategori ini."}
             </p>
             <Link
-              href={displayOrders.length === 0 ? "/katalog" : "/orders"}
+              href={displayOrders.length === 0 ? "/katalog" : getOrdersHref("all")}
               className="text-primary font-semibold hover:underline mt-2 inline-block text-sm"
             >
-              {displayOrders.length === 0 ? "Mulai belanja" : "Tampilkan semua pesanan"}
+              {displayOrders.length === 0
+                ? "Mulai belanja"
+                : searchQuery && searchedOrders.length === 0
+                ? "Coba lagi"
+                : "Tampilkan semua pesanan"}
             </Link>
           </div>
         )}
@@ -225,6 +281,7 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
           const Icon = cfg.icon;
           const isCancelled = orderStatus === "CANCELLED";
           const isCompleted = orderStatus === "COMPLETED";
+          const isReady = orderStatus === "READY";
           const isPending = orderStatus === "PENDING_PAYMENT";
           const isRevision = orderStatus === "DESIGN_REJECTED";
 
@@ -323,6 +380,9 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
                       <span className="material-symbols-outlined text-xs">receipt</span>
                       <span>Invoice</span>
                     </Link>
+                    {!isAdmin && isReady && (
+                      <CompleteOrderButton orderId={order.id} />
+                    )}
                     {isRevision && (
                       <Link
                         href={`/order/${order.id}/upload`}

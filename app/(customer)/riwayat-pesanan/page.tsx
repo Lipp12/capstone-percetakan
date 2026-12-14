@@ -30,31 +30,11 @@ interface Props {
 }
 
 const statusLabels: Record<string, string> = {
-  PENDING_PAYMENT: "Belum Bayar",
-  PAID: "Dibayar",
-  DESIGN_CHECKING: "Cek Desain",
-  DESIGN_REJECTED: "Perlu Revisi",
-  DESIGN_APPROVED: "Desain Disetujui",
-  IN_PRODUCTION: "Proses Cetak",
-  FINISHING: "Finishing",
-  READY: "Siap Diambil",
-  SHIPPING: "Dikirim",
   COMPLETED: "Selesai",
-  CANCELLED: "Dibatalkan",
 };
 
 const statusStyles: Record<string, string> = {
-  PENDING_PAYMENT: "bg-amber-100 text-amber-800",
-  PAID: "bg-blue-100 text-blue-800",
-  DESIGN_CHECKING: "bg-sky-100 text-sky-800",
-  DESIGN_REJECTED: "bg-rose-100 text-rose-800",
-  DESIGN_APPROVED: "bg-emerald-100 text-emerald-800",
-  IN_PRODUCTION: "bg-indigo-100 text-indigo-800",
-  FINISHING: "bg-purple-100 text-purple-800",
-  READY: "bg-teal-100 text-teal-800",
-  SHIPPING: "bg-cyan-100 text-cyan-800",
   COMPLETED: "bg-emerald-100 text-emerald-800",
-  CANCELLED: "bg-stone-100 text-stone-600",
 };
 
 function getPeriodStart(period: string | undefined): Date | null {
@@ -82,13 +62,18 @@ export default async function OrderHistoryPage({ searchParams }: Props) {
   const user = session.user as { id?: string; role?: string };
   const isAdmin = user.role === "ADMIN" || user.role === "OPERATOR";
   const orders = await prisma.order.findMany({
-    where: isAdmin ? {} : { userId: user.id },
+    where: isAdmin
+      ? { status: "COMPLETED" }
+      : { userId: user.id, status: "COMPLETED" },
     orderBy: { createdAt: "desc" },
-    include: { product: true, material: true },
+    include: {
+      product: true,
+      material: true,
+      review: { select: { id: true } },
+    },
   });
 
-  const completedOrders = orders.filter((order) => order.status === "COMPLETED");
-  const totalSpent = completedOrders.reduce((total, order) => total + order.totalPrice, 0);
+  const totalSpent = orders.reduce((total, order) => total + order.totalPrice, 0);
   const productCounts = new Map<string, number>();
   for (const order of orders) {
     productCounts.set(order.product.name, (productCounts.get(order.product.name) || 0) + 1);
@@ -96,7 +81,7 @@ export default async function OrderHistoryPage({ searchParams }: Props) {
   const mostOrderedProduct = [...productCounts.entries()].sort((a, b) => b[1] - a[1])[0];
 
   const period = searchParams.period || "all";
-  const status = searchParams.status || "all";
+  const status = searchParams.status === "COMPLETED" ? "COMPLETED" : "all";
   const query = searchParams.q?.trim().toLocaleLowerCase("id-ID") || "";
   const periodStart = getPeriodStart(period);
   const filteredOrders = orders.filter((order) => {
@@ -160,7 +145,7 @@ export default async function OrderHistoryPage({ searchParams }: Props) {
           Riwayat Pesanan Pelanggan
         </h1>
         <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#81766b]">
-          Pesanan cetak yang telah selesai diproduksi atau dibatalkan. Konfigurasi tersimpan untuk memudahkan pemesanan ulang.
+          Pesanan cetak yang telah selesai. Konfigurasi tersimpan untuk memudahkan pemesanan ulang.
         </p>
       </section>
 
@@ -170,7 +155,7 @@ export default async function OrderHistoryPage({ searchParams }: Props) {
             Pesanan Selesai
             <CheckCircle2 className="h-5 w-5 rounded-full bg-white p-1 text-amber-700" />
           </div>
-          <p className="mt-2 text-3xl font-extrabold text-[#51371f]">{completedOrders.length}</p>
+          <p className="mt-2 text-3xl font-extrabold text-[#51371f]">{orders.length}</p>
           <p className="mt-1 text-[10px] text-[#81766b]">pesanan tuntas</p>
         </div>
         <div className="rounded-2xl border border-[#b8dfc5] bg-gradient-to-br from-[#e7f7eb] to-[#dff2e4] p-5">
@@ -328,7 +313,7 @@ export default async function OrderHistoryPage({ searchParams }: Props) {
                       </div>
                       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#f0e9dd] pt-3 sm:border-0 sm:pt-0">
                         <p className="text-right text-base font-extrabold text-[#5a351f]">{formatRupiah(order.totalPrice)}</p>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <Link
                             href={order.status === "DESIGN_REJECTED"
                               ? `/order/${order.id}/upload`
@@ -347,6 +332,15 @@ export default async function OrderHistoryPage({ searchParams }: Props) {
                             <FileText className="h-3.5 w-3.5" />
                             Invoice
                           </Link>
+                          {!isAdmin && (
+                            <Link
+                              href={`/orders/${order.id}/review`}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#efd89a] bg-[#fff9e8] px-3 py-2 text-[11px] font-semibold text-[#765b1d] hover:bg-[#fff1c8]"
+                            >
+                              <Star className={`h-3.5 w-3.5 ${order.review ? "fill-amber-400 text-amber-400" : ""}`} />
+                              {order.review ? "Ubah Ulasan" : "Beri Ulasan"}
+                            </Link>
+                          )}
                           <Link
                             href={`/orders/${order.id}/tracking`}
                             className="inline-flex items-center gap-1 rounded-full border border-[#e1d6c9] px-3 py-2 text-[11px] font-semibold text-[#6c5a49] hover:bg-[#fbf7f1]"

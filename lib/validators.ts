@@ -70,5 +70,9 @@ export const materialSchema = z.object({
 export const finishingSchema = z.object({
   name: z.string().min(3, "Nama finishing minimal 3 karakter"),
   price: z.number().positive("Harga harus lebih dari 0"),
-  unit: z.string().min(1, "Satuan wajib diisi"),
+  unit: z
+    .string()
+    .trim()
+    .min(1, "Satuan wajib diisi")
+    .refine((value) => value !== "0", "Satuan tidak boleh 0"),
 });

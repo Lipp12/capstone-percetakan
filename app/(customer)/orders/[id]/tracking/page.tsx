@@ -12,7 +12,6 @@ import {
   CreditCard,
   FileCheck,
   Printer,
-  Scissors,
   PackageCheck,
   CheckCircle2,
   Clock,
@@ -56,6 +55,8 @@ export default async function OrderTrackingPage({ params }: Props) {
     order.status,
     order.statusHistory.map((history) => history.status)
   );
+  const historyStatuses = order.statusHistory.map((history) => history.status);
+  const isCancelled = displayStatus === "CANCELLED";
 
   const timelineStages = [
     {
@@ -72,7 +73,8 @@ export default async function OrderTrackingPage({ params }: Props) {
         "READY",
         "SHIPPING",
         "COMPLETED",
-      ].includes(displayStatus),
+      ].includes(displayStatus) ||
+        (isCancelled && historyStatuses.includes("PAID")),
       isCurrent: displayStatus === "PENDING_PAYMENT",
     },
     {
@@ -86,36 +88,34 @@ export default async function OrderTrackingPage({ params }: Props) {
         "READY",
         "SHIPPING",
         "COMPLETED",
-      ].includes(displayStatus),
+      ].includes(displayStatus) ||
+        (isCancelled && historyStatuses.includes("DESIGN_APPROVED")),
       isCurrent:
         displayStatus === "DESIGN_CHECKING" ||
         displayStatus === "DESIGN_REJECTED" ||
         displayStatus === "PAID",
     },
     {
-      key: "PRINTING",
-      label: "Proses Cetak",
+      key: "PROCESS",
+      label: "Proses",
       icon: Printer,
       isPassed: [
-        "IN_PRODUCTION",
-        "FINISHING",
         "READY",
         "SHIPPING",
         "COMPLETED",
-      ].includes(displayStatus),
+      ].includes(displayStatus) ||
+        (isCancelled &&
+          historyStatuses.some((status) =>
+            ["IN_PRODUCTION", "FINISHING"].includes(status)
+          )),
       isCurrent:
-        displayStatus === "DESIGN_APPROVED" || displayStatus === "IN_PRODUCTION",
-    },
-    {
-      key: "FINISHING",
-      label: "Finishing & Cutting",
-      icon: Scissors,
-      isPassed: ["READY", "SHIPPING", "COMPLETED"].includes(displayStatus),
-      isCurrent: displayStatus === "FINISHING",
+        displayStatus === "DESIGN_APPROVED" ||
+        displayStatus === "IN_PRODUCTION" ||
+        displayStatus === "FINISHING",
     },
     {
       key: "READY",
-      label: order.pickupMethod === "DELIVERY" ? "Pengiriman" : "Siap Diambil",
+      label: "Siap Ambil",
       icon: PackageCheck,
       isPassed: ["COMPLETED"].includes(displayStatus),
       isCurrent: displayStatus === "READY" || displayStatus === "SHIPPING",
@@ -189,7 +189,7 @@ export default async function OrderTrackingPage({ params }: Props) {
 
         {/* Stepper */}
         <div className="relative pt-4 pb-2">
-          <div className="grid grid-cols-2 sm:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
             {timelineStages.map((stage) => {
               const Icon = stage.icon;
               const active = stage.isPassed || stage.isCurrent;

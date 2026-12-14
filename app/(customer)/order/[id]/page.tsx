@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import OrderFormClient from "./OrderFormClient";
+import ProductReviews from "@/components/ProductReviews";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,29 @@ export default async function CustomOrderPage({ params, searchParams }: Props) {
     notFound();
   }
 
-  const finishings = await prisma.finishing.findMany();
+  const [finishings, reviews, reviewSummary] = await Promise.all([
+    prisma.finishing.findMany(),
+    prisma.$queryRaw<Array<{
+      id: string;
+      rating: number;
+      comment: string | null;
+      imageUrl: string | null;
+      createdAt: Date;
+    }>>`
+      SELECT "id", "rating", "comment", "imageUrl", "createdAt"
+      FROM "Review"
+      WHERE "productId" = ${product.id}
+      ORDER BY "createdAt" DESC
+      LIMIT 5;
+    `,
+    prisma.$queryRaw<Array<{ totalReviews: number; averageRating: number | null }>>`
+      SELECT COUNT(*) AS "totalReviews", AVG("rating") AS "averageRating"
+      FROM "Review"
+      WHERE "productId" = ${product.id};
+    `,
+  ]);
+  const totalReviews = Number(reviewSummary[0]?.totalReviews || 0);
+  const averageRating = reviewSummary[0]?.averageRating ?? null;
 
   // Jika repeat order, ambil data pesanan lama untuk prefill form
   let initialData: any = null;
@@ -61,7 +84,7 @@ export default async function CustomOrderPage({ params, searchParams }: Props) {
   }
 
   return (
-    <div className="w-full max-w-[1280px] mx-auto px-4 lg:px-10 pt-8 pb-8 bg-background min-h-screen">
+    <div className="w-full max-w-[1280px] mx-auto space-y-8 px-4 lg:px-10 pt-8 pb-8 bg-background min-h-screen">
       <div className="space-y-1">
         <span className="font-label-caps text-label-caps text-tertiary uppercase tracking-widest">
           Formulir Pemesanan Custom
@@ -79,6 +102,15 @@ export default async function CustomOrderPage({ params, searchParams }: Props) {
         finishings={finishings}
         initialData={initialData}
       />
+
+      <div className="border-t border-outline-variant/60 pt-8 sm:pt-10">
+        <ProductReviews
+          productName={product.name}
+          reviews={reviews}
+          totalReviews={totalReviews}
+          averageRating={averageRating}
+        />
+      </div>
     </div>
   );
 }

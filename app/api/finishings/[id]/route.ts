@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { finishingSchema } from "@/lib/validators";
 
 export const dynamic = "force-dynamic";
 
@@ -17,15 +18,18 @@ export async function PUT(
     }
 
     const body = await req.json();
-    const { name, price, unit } = body;
+    const validated = finishingSchema.safeParse(body);
+
+    if (!validated.success) {
+      return NextResponse.json(
+        { error: validated.error.issues[0]?.message || "Input tidak valid" },
+        { status: 400 }
+      );
+    }
 
     const updated = await prisma.finishing.update({
       where: { id: params.id },
-      data: {
-        ...(name && { name }),
-        ...(price && { price: Number(price) }),
-        ...(unit && { unit }),
-      },
+      data: validated.data,
     });
 
     return NextResponse.json({ message: "Finishing berhasil diperbarui", finishing: updated });
