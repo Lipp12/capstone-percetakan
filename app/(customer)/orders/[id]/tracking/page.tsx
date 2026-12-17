@@ -7,13 +7,11 @@ import { getPaymentAwareOrderStatus } from "@/lib/order-rules";
 import OrderStatusBadge from "@/components/OrderStatusBadge";
 import OrderReviewCard from "@/components/OrderReviewCard";
 import PaymentStatusRefresher from "@/components/PaymentStatusRefresher";
+import OrderStatusAutoRefresh from "@/components/OrderStatusAutoRefresh";
+import OrderProgressTimeline from "@/components/OrderProgressTimeline";
+import CompleteOrderButton from "@/components/CompleteOrderButton";
 import Link from "next/link";
 import {
-  CreditCard,
-  FileCheck,
-  Printer,
-  PackageCheck,
-  CheckCircle2,
   Clock,
   ArrowLeft,
   FileText,
@@ -51,89 +49,30 @@ export default async function OrderTrackingPage({ params }: Props) {
     notFound();
   }
 
-  const displayStatus = getPaymentAwareOrderStatus(
-    order.status,
-    order.statusHistory.map((history) => history.status)
-  );
-  const historyStatuses = order.statusHistory.map((history) => history.status);
-  const isCancelled = displayStatus === "CANCELLED";
+  const userId = (session.user as any)?.id;
+  const role = (session.user as any)?.role;
+  const isStaff = role === "ADMIN" || role === "OPERATOR";
+  if (!isStaff && order.userId !== userId) {
+    redirect("/orders");
+  }
 
-  const timelineStages = [
-    {
-      key: "PAYMENT",
-      label: "Pembayaran",
-      icon: CreditCard,
-      isPassed: [
-        "PAID",
-        "DESIGN_CHECKING",
-        "DESIGN_REJECTED",
-        "DESIGN_APPROVED",
-        "IN_PRODUCTION",
-        "FINISHING",
-        "READY",
-        "SHIPPING",
-        "COMPLETED",
-      ].includes(displayStatus) ||
-        (isCancelled && historyStatuses.includes("PAID")),
-      isCurrent: displayStatus === "PENDING_PAYMENT",
-    },
-    {
-      key: "DESIGN",
-      label: "Pengecekan Desain",
-      icon: FileCheck,
-      isPassed: [
-        "DESIGN_APPROVED",
-        "IN_PRODUCTION",
-        "FINISHING",
-        "READY",
-        "SHIPPING",
-        "COMPLETED",
-      ].includes(displayStatus) ||
-        (isCancelled && historyStatuses.includes("DESIGN_APPROVED")),
-      isCurrent:
-        displayStatus === "DESIGN_CHECKING" ||
-        displayStatus === "DESIGN_REJECTED" ||
-        displayStatus === "PAID",
-    },
-    {
-      key: "PROCESS",
-      label: "Proses",
-      icon: Printer,
-      isPassed: [
-        "READY",
-        "SHIPPING",
-        "COMPLETED",
-      ].includes(displayStatus) ||
-        (isCancelled &&
-          historyStatuses.some((status) =>
-            ["IN_PRODUCTION", "FINISHING"].includes(status)
-          )),
-      isCurrent:
-        displayStatus === "DESIGN_APPROVED" ||
-        displayStatus === "IN_PRODUCTION" ||
-        displayStatus === "FINISHING",
-    },
-    {
-      key: "READY",
-      label: "Siap Ambil",
-      icon: PackageCheck,
-      isPassed: ["COMPLETED"].includes(displayStatus),
-      isCurrent: displayStatus === "READY" || displayStatus === "SHIPPING",
-    },
-    {
-      key: "COMPLETED",
-      label: "Selesai",
-      icon: CheckCircle2,
-      isPassed: displayStatus === "COMPLETED",
-      isCurrent: displayStatus === "COMPLETED",
-    },
-  ];
+  const historyStatuses = order.statusHistory.map((history) => history.status);
+  // Sama dengan perhitungan di halaman admin (OrderDetailClient).
+  const displayStatus = getPaymentAwareOrderStatus(order.status, historyStatuses);
+  const canConfirmReceived =
+    !isStaff && (displayStatus === "READY" || displayStatus === "SHIPPING");
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <PaymentStatusRefresher
         orderId={order.id}
         active={["PENDING_PAYMENT", "PAID"].includes(displayStatus)}
+      />
+      <OrderStatusAutoRefresh
+        orderId={order.id}
+        status={order.status}
+        updatedAt={order.updatedAt.toISOString()}
+        active={!["COMPLETED", "CANCELLED"].includes(order.status)}
       />
 
       {displayStatus === "PENDING_PAYMENT" && (
@@ -187,48 +126,25 @@ export default async function OrderTrackingPage({ params }: Props) {
           </p>
         </div>
 
-        {/* Stepper */}
+        {/* Stepper (komponen yang sama dengan halaman admin) */}
         <div className="relative pt-4 pb-2">
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
-            {timelineStages.map((stage) => {
-              const Icon = stage.icon;
-              const active = stage.isPassed || stage.isCurrent;
-              const isCurrentHighlight = stage.isCurrent;
-              return (
-                <div
-                  key={stage.key}
-                  className={`flex flex-col items-center text-center p-3 rounded-2xl transition ${
-                    isCurrentHighlight
-                      ? "bg-primary-container/40 border border-primary/30 shadow-sm ring-2 ring-primary/20"
-                      : "bg-surface-container-low/50"
-                  }`}
-                >
-                  <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center mb-2 transition ${
-                      active
-                        ? "bg-primary text-on-primary shadow-md shadow-primary/30"
-                        : "bg-surface-container text-outline"
-                    }`}
-                  >
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <span
-                    className={`text-xs font-bold leading-tight ${
-                      active ? "text-on-surface" : "text-outline"
-                    }`}
-                  >
-                    {stage.label}
-                  </span>
-                  {isCurrentHighlight && (
-                    <span className="mt-1 text-[10px] font-bold text-primary uppercase tracking-wider">
-                      Sedang Berjalan
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          <OrderProgressTimeline
+            status={displayStatus}
+            historyStatuses={historyStatuses}
+            pickupMethod={order.pickupMethod}
+          />
         </div>
+
+        {canConfirmReceived && (
+          <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-emerald-800">
+              {displayStatus === "SHIPPING"
+                ? "Pesanan sedang dikirim. Konfirmasi setelah pesanan diterima agar kamu bisa memberi ulasan."
+                : "Pesanan siap diambil. Konfirmasi setelah pesanan diambil agar kamu bisa memberi ulasan."}
+            </p>
+            <CompleteOrderButton orderId={order.id} />
+          </div>
+        )}
 
         {/* Status Log */}
         <div className="pt-6 border-t border-surface-container-high space-y-3">

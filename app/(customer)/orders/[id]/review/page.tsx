@@ -47,13 +47,13 @@ export default async function OrderReviewPage({ params }: Props) {
         <div className="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto">
           <AlertCircle className="w-6 h-6" />
         </div>
-        <h2 className="text-xl font-bold text-slate-900">Akses Ditolak</h2>
-        <p className="text-sm text-slate-500">
+        <h2 className="text-xl font-bold text-on-surface">Akses Ditolak</h2>
+        <p className="text-sm text-on-surface-variant">
           Anda hanya dapat memberi ulasan pada pesanan milik Anda sendiri.
         </p>
         <Link
           href="/orders"
-          className="inline-block px-4 py-2 bg-slate-900 text-white text-xs font-semibold rounded-xl"
+          className="inline-block px-4 py-2 bg-primary text-on-primary text-xs font-semibold rounded-xl"
         >
           Kembali ke Pesanan Saya
         </Link>
@@ -68,20 +68,20 @@ export default async function OrderReviewPage({ params }: Props) {
         <div className="w-12 h-12 bg-amber-100 text-amber-700 rounded-full flex items-center justify-center mx-auto">
           <AlertCircle className="w-6 h-6" />
         </div>
-        <h2 className="text-xl font-bold text-slate-900">Pesanan Belum Selesai</h2>
-        <p className="text-sm text-slate-500">
-          Ulasan hanya dapat diberikan setelah pesanan Anda berstatus <strong>Selesai (COMPLETED)</strong>.
+        <h2 className="text-xl font-bold text-on-surface">Pesanan Belum Selesai</h2>
+        <p className="text-sm text-on-surface-variant">
+          Ulasan hanya dapat diberikan setelah pesanan Anda berstatus <strong>Selesai</strong>.
         </p>
         <div className="flex justify-center gap-3 pt-2">
           <Link
             href={`/orders/${order.id}/tracking`}
-            className="px-4 py-2 bg-slate-900 text-white text-xs font-semibold rounded-xl"
+            className="px-4 py-2 bg-primary text-on-primary text-xs font-semibold rounded-xl"
           >
             Lihat Tracking Pesanan
           </Link>
           <Link
             href="/orders"
-            className="px-4 py-2 border border-slate-300 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-50"
+            className="px-4 py-2 border border-outline-variant text-on-surface text-xs font-semibold rounded-xl hover:bg-surface-container"
           >
             Kembali ke Pesanan Saya
           </Link>
@@ -108,7 +108,7 @@ export default async function OrderReviewPage({ params }: Props) {
     <div className="max-w-2xl mx-auto space-y-6">
       <Link
         href="/orders"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 transition"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant hover:text-on-surface transition"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>Kembali ke Riwayat Pesanan</span>

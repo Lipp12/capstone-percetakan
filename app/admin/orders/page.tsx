@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { formatRupiah, formatDate } from "@/lib/utils";
 import OrderStatusBadge from "@/components/OrderStatusBadge";
+import { ORDER_STATUS_CODES, ORDER_STATUS_LABELS } from "@/lib/order-status-flow";
 import { Search, ShoppingBag, Eye, ExternalLink, ChevronLeft, ChevronRight, ReceiptText, Clock3, CheckCircle2 } from "lucide-react";
 import AdminPageHeader from "@/components/AdminPageHeader";
 import AdminStatCard from "@/components/AdminStatCard";
@@ -52,18 +53,10 @@ export default async function AdminOrdersListPage({ searchParams }: Props) {
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
+  // Label & urutan diambil dari lib/order-status-flow.ts (sama dengan sisi customer).
   const statuses = [
     { label: "Semua", value: "ALL" },
-    { label: "Menunggu Bayar", value: "PENDING_PAYMENT" },
-    { label: "Sudah Bayar", value: "PAID" },
-    { label: "Cek Desain", value: "DESIGN_CHECKING" },
-    { label: "ACC Desain", value: "DESIGN_APPROVED" },
-    { label: "Printing", value: "IN_PRODUCTION" },
-    { label: "Finishing", value: "FINISHING" },
-    { label: "Siap Diambil", value: "READY" },
-    { label: "Dikirim", value: "SHIPPING" },
-    { label: "Selesai", value: "COMPLETED" },
-    { label: "Ditolak/Batal", value: "CANCELLED" },
+    ...ORDER_STATUS_CODES.map((code) => ({ label: ORDER_STATUS_LABELS[code], value: code })),
   ];
 
   function pageHref(p: number) {

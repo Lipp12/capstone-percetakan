@@ -6,6 +6,7 @@ interface Review {
   comment: string | null;
   imageUrl: string | null;
   createdAt: Date;
+  customerName?: string | null;
 }
 
 interface Props {
@@ -13,6 +14,14 @@ interface Props {
   reviews: Review[];
   totalReviews: number;
   averageRating: number | null;
+}
+
+/** "Budi Santoso" -> "Budi S." agar nama pelanggan tampil tanpa membuka data lengkap. */
+function displayCustomerName(name?: string | null): string {
+  const parts = (name || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "Pelanggan";
+  if (parts.length === 1) return parts[0];
+  return `${parts[0]} ${parts[parts.length - 1].charAt(0).toUpperCase()}.`;
 }
 
 export default function ProductReviews({
@@ -120,12 +129,21 @@ export default function ProductReviews({
                 />
               )}
               <div className="mt-4 flex items-center gap-2 border-t border-outline-variant/60 pt-3">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100 text-emerald-800">
-                  <BadgeCheck className="h-4 w-4" />
+                <span
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-container text-xs font-bold text-on-surface"
+                  aria-hidden="true"
+                >
+                  {displayCustomerName(review.customerName).charAt(0).toUpperCase()}
                 </span>
-                <span className="text-[11px] font-semibold text-on-surface">
-                  Pembeli terverifikasi
-                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-on-surface">
+                    {displayCustomerName(review.customerName)}
+                  </p>
+                  <p className="flex items-center gap-1 text-[10px] text-emerald-800">
+                    <BadgeCheck className="h-3 w-3" />
+                    Pembeli terverifikasi
+                  </p>
+                </div>
               </div>
             </article>
           ))}

@@ -31,16 +31,16 @@ export async function POST(
     if (!order) {
       return NextResponse.json({ error: "Pesanan tidak ditemukan" }, { status: 404 });
     }
-    if (order.status !== "READY") {
+    if (order.status !== "READY" && order.status !== "SHIPPING") {
       return NextResponse.json(
-        { error: "Hanya pesanan berstatus Siap Diambil yang dapat diselesaikan" },
+        { error: "Hanya pesanan berstatus Siap Diambil atau Dikirim yang dapat diselesaikan" },
         { status: 409 }
       );
     }
 
     const completed = await prisma.$transaction(async (transaction) => {
       const result = await transaction.order.updateMany({
-        where: { id: order.id, userId: user.id, status: "READY" },
+        where: { id: order.id, userId: user.id, status: order.status },
         data: { status: "COMPLETED" },
       });
 

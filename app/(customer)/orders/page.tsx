@@ -6,6 +6,7 @@ import { getPaymentAwareOrderStatus } from "@/lib/order-rules";
 import Link from "next/link";
 import { ArrowLeft, Search, Package, Clock, CheckCircle2, AlertCircle, XCircle, RefreshCw, FileCheck, Printer, Scissors, PackageCheck } from "lucide-react";
 import CompleteOrderButton from "@/components/CompleteOrderButton";
+import { getOrderStatusLabel } from "@/lib/order-status-flow";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,7 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
       material: true,
       finishings: { include: { finishing: true } },
       statusHistory: { select: { status: true } },
+      review: { select: { id: true, rating: true } },
     },
   });
 
@@ -81,19 +83,27 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
         order.product.name.toLocaleLowerCase("id-ID").includes(normalizedSearchQuery)
       );
 
-  const statusConfig: Record<string, { label: string; color: string; icon: any }> = {
-    PENDING_PAYMENT: { label: "Belum Bayar", color: "bg-amber-100 text-amber-800 border-amber-300", icon: Clock },
-    PAID: { label: "Dibayar", color: "bg-blue-100 text-blue-800 border-blue-300", icon: CheckCircle2 },
-    DESIGN_CHECKING: { label: "Cek Desain", color: "bg-sky-100 text-sky-800 border-sky-300", icon: FileCheck },
-    DESIGN_REJECTED: { label: "Perlu Revisi", color: "bg-rose-100 text-rose-800 border-rose-300", icon: AlertCircle },
-    DESIGN_APPROVED: { label: "Desain Disetujui", color: "bg-emerald-100 text-emerald-800 border-emerald-300", icon: CheckCircle2 },
-    IN_PRODUCTION: { label: "Proses Cetak", color: "bg-indigo-100 text-indigo-800 border-indigo-300", icon: Printer },
-    FINISHING: { label: "Finishing", color: "bg-purple-100 text-purple-800 border-purple-300", icon: Scissors },
-    READY: { label: "Siap Diambil", color: "bg-teal-100 text-teal-800 border-teal-300", icon: PackageCheck },
-    SHIPPING: { label: "Dikirim", color: "bg-cyan-100 text-cyan-800 border-cyan-300", icon: Package },
-    COMPLETED: { label: "Selesai", color: "bg-emerald-100 text-emerald-800 border-emerald-300", icon: CheckCircle2 },
-    CANCELLED: { label: "Dibatalkan", color: "bg-stone-100 text-stone-600 border-stone-300", icon: XCircle },
+  // Label diambil dari lib/order-status-flow.ts agar sama dengan halaman Admin.
+  const statusStyle: Record<string, { color: string; icon: any }> = {
+    PENDING_PAYMENT: { color: "bg-amber-100 text-amber-800 border-amber-300", icon: Clock },
+    PAID: { color: "bg-blue-100 text-blue-800 border-blue-300", icon: CheckCircle2 },
+    DESIGN_CHECKING: { color: "bg-sky-100 text-sky-800 border-sky-300", icon: FileCheck },
+    DESIGN_REJECTED: { color: "bg-rose-100 text-rose-800 border-rose-300", icon: AlertCircle },
+    DESIGN_APPROVED: { color: "bg-emerald-100 text-emerald-800 border-emerald-300", icon: CheckCircle2 },
+    IN_PRODUCTION: { color: "bg-indigo-100 text-indigo-800 border-indigo-300", icon: Printer },
+    FINISHING: { color: "bg-purple-100 text-purple-800 border-purple-300", icon: Scissors },
+    READY: { color: "bg-teal-100 text-teal-800 border-teal-300", icon: PackageCheck },
+    SHIPPING: { color: "bg-cyan-100 text-cyan-800 border-cyan-300", icon: Package },
+    COMPLETED: { color: "bg-emerald-100 text-emerald-800 border-emerald-300", icon: CheckCircle2 },
+    CANCELLED: { color: "bg-stone-100 text-stone-600 border-stone-300", icon: XCircle },
   };
+  const statusConfig: Record<string, { label: string; color: string; icon: any }> =
+    Object.fromEntries(
+      Object.entries(statusStyle).map(([code, style]) => [
+        code,
+        { ...style, label: getOrderStatusLabel(code) },
+      ])
+    );
 
   const filterTabs = [
     { id: "all", label: "Semua", count: displayOrders.length },
@@ -281,7 +291,7 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
           const Icon = cfg.icon;
           const isCancelled = orderStatus === "CANCELLED";
           const isCompleted = orderStatus === "COMPLETED";
-          const isReady = orderStatus === "READY";
+          const isReady = orderStatus === "READY" || orderStatus === "SHIPPING";
           const isPending = orderStatus === "PENDING_PAYMENT";
           const isRevision = orderStatus === "DESIGN_REJECTED";
 
@@ -380,8 +390,30 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
                       <span className="material-symbols-outlined text-xs">receipt</span>
                       <span>Invoice</span>
                     </Link>
+                    {!isPending && (
+                      <Link
+                        href={`/orders/${order.id}/tracking`}
+                        className="pointer-events-auto flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full transition"
+                      >
+                        <span className="material-symbols-outlined text-xs">local_shipping</span>
+                        <span>Lacak</span>
+                      </Link>
+                    )}
                     {!isAdmin && isReady && (
                       <CompleteOrderButton orderId={order.id} />
+                    )}
+                    {!isAdmin && isCompleted && (
+                      <Link
+                        href={`/orders/${order.id}/review`}
+                        className={`pointer-events-auto flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full border transition ${
+                          order.review
+                            ? "bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100"
+                            : "bg-amber-500 border-amber-500 text-white hover:bg-amber-600"
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-xs">star</span>
+                        <span>{order.review ? `Ulasan Saya (${order.review.rating}★)` : "Beri Ulasan"}</span>
+                      </Link>
                     )}
                     {isRevision && (
                       <Link
