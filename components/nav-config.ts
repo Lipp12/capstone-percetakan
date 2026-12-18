@@ -3,7 +3,6 @@ import {
   BarChart3,
   Bot,
   FileCheck,
-  Kanban,
   Layers,
   LayoutDashboard,
   Package,
@@ -62,11 +61,9 @@ export const adminNav: NavGroup[] = [
             label: "Validasi Desain",
             icon: FileCheck,
           },
-          {
-            href: "/admin/production",
-            label: "Antrean Produksi",
-            icon: Kanban,
-          },
+          // Menu "Antrean Produksi" (/admin/production) sengaja disembunyikan.
+          // Halaman, route, dan komponen KanbanBoard tetap ada di backend;
+          // status produksi kini dikelola dari "Semua Pesanan" > Detail.
         ],
       },
       {

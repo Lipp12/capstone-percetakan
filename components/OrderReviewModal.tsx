@@ -73,9 +73,7 @@ export default function OrderReviewModal({
                 productName={productName}
                 orderStatus={orderStatus}
                 existingReview={currentReview}
-                onSuccess={() => {
-                  // Review updated/saved
-                }}
+                onSuccess={(saved) => setCurrentReview(saved)}
               />
             </div>
           </div>

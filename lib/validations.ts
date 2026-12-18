@@ -85,3 +85,39 @@ export function formatFileSize(bytes: number): string {
   }
   return `${size.toFixed(size >= 10 || i === 0 ? 0 : 1)} ${units[i]}`;
 }
+// ─── Ulasan (review) ────────────────────────────────────────────────────────
+// Dipakai bersama oleh form ulasan (client) dan API /api/orders/[id]/review.
+export const REVIEW_COMMENT_MIN = 10;
+export const REVIEW_COMMENT_MAX = 1000;
+
+export type ReviewInput = { rating: number; comment: string };
+
+export function validateReviewInput(input: {
+  rating?: unknown;
+  comment?: unknown;
+}): { ok: true; data: ReviewInput } | { ok: false; error: string } {
+  const rawRating = input.rating;
+  if (rawRating === undefined || rawRating === null || rawRating === "" || rawRating === 0 || rawRating === "0") {
+    return { ok: false, error: "Rating wajib diisi. Pilih 1 sampai 5 bintang." };
+  }
+  const rating = Number(rawRating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    return { ok: false, error: "Rating harus berupa angka bulat 1 sampai 5." };
+  }
+
+  const comment = typeof input.comment === "string" ? input.comment.trim() : "";
+  if (comment.length === 0) {
+    return { ok: false, error: "Komentar ulasan wajib diisi." };
+  }
+  if (comment.length < REVIEW_COMMENT_MIN) {
+    return { ok: false, error: `Komentar minimal ${REVIEW_COMMENT_MIN} karakter.` };
+  }
+  if (comment.length > REVIEW_COMMENT_MAX) {
+    return { ok: false, error: `Komentar maksimal ${REVIEW_COMMENT_MAX} karakter.` };
+  }
+  if (!/[\p{L}\p{N}]/u.test(comment)) {
+    return { ok: false, error: "Komentar harus berisi huruf atau angka." };
+  }
+
+  return { ok: true, data: { rating, comment } };
+}

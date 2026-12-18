@@ -115,7 +115,9 @@ export default function LoginPage() {
       if (role === "ADMIN") {
         destination = "/admin/dashboard";
       } else if (role === "OPERATOR") {
-        destination = "/admin/production";
+        // Menu Antrean Produksi disembunyikan; operator mengelola status
+        // pesanan langsung dari halaman Kelola Pesanan.
+        destination = "/admin/orders";
       }
 
       window.location.replace(destination);

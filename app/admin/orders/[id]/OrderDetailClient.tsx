@@ -4,6 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatRupiah, formatDateTime, formatDate } from "@/lib/utils";
 import OrderStatusBadge from "@/components/OrderStatusBadge";
+import OrderProgressTimeline from "@/components/OrderProgressTimeline";
+import { getPaymentAwareOrderStatus } from "@/lib/order-rules";
+import {
+  ORDER_STATUS_LABELS,
+  TRACKING_STAGES,
+  getOrderStatusLabel,
+  getStageLabel,
+} from "@/lib/order-status-flow";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -26,20 +34,6 @@ interface Props {
   order: any;
 }
 
-const ALL_STATUSES = [
-  "PENDING_PAYMENT",
-  "PAID",
-  "DESIGN_CHECKING",
-  "DESIGN_REJECTED",
-  "DESIGN_APPROVED",
-  "IN_PRODUCTION",
-  "FINISHING",
-  "READY",
-  "SHIPPING",
-  "COMPLETED",
-  "CANCELLED",
-];
-
 export default function OrderDetailClient({ order: initialOrder }: Props) {
   const router = useRouter();
   const [order, setOrder] = useState(initialOrder);
@@ -48,6 +42,10 @@ export default function OrderDetailClient({ order: initialOrder }: Props) {
   const [courier, setCourier] = useState("");
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  const historyStatuses: string[] = (order.statusHistory ?? []).map((h: any) => h.status);
+  // Status persis seperti yang dibaca customer di halaman Lacak Pesanan.
+  const customerStatus = getPaymentAwareOrderStatus(order.status, historyStatuses);
 
   async function handleUpdateStatus(statusToApply?: string, customNotes?: string) {
     setLoading(true);
@@ -75,9 +73,11 @@ export default function OrderDetailClient({ order: initialOrder }: Props) {
       }
 
       setFeedback({ type: "success", text: "Status pesanan berhasil diperbarui!" });
-      setOrder(data.order);
+      // Gabungkan agar relasi (user, product, dst.) tetap ada di state.
+      setOrder((prev: any) => ({ ...prev, ...data.order }));
       setNewStatus(data.order.status);
       setNotes("");
+      setCourier("");
       router.refresh();
     } catch (err) {
       setFeedback({ type: "error", text: "Terjadi kesalahan koneksi" });
@@ -277,6 +277,30 @@ export default function OrderDetailClient({ order: initialOrder }: Props) {
 
 
 
+        {/* Progress — identik dengan halaman Lacak Pesanan milik customer */}
+        <div className="space-y-3 rounded-2xl border border-outline-variant/50 p-4">
+          <div className="flex flex-col justify-between gap-1 sm:flex-row sm:items-center">
+            <span className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+              Progress Pesanan (tampilan Lacak Pesanan customer)
+            </span>
+            <span className="text-[11px] text-on-surface-variant/70">
+              Customer melihat status: <strong>{getOrderStatusLabel(customerStatus)}</strong>
+            </span>
+          </div>
+          <OrderProgressTimeline
+            status={customerStatus}
+            historyStatuses={historyStatuses}
+            pickupMethod={order.pickupMethod}
+          />
+          {customerStatus !== order.status && (
+            <p className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              Pembayaran belum tercatat lunas, sehingga customer tetap melihat
+              &ldquo;Menunggu Pembayaran&rdquo;. Verifikasi pembayaran terlebih dahulu.
+            </p>
+          )}
+        </div>
+
         {/* Panel Update Status & Pengiriman */}
         <div className="p-6 bg-surface-container rounded-xl space-y-4">
           <h3 className="font-bold text-sm tracking-tight flex items-center gap-2">
@@ -292,11 +316,21 @@ export default function OrderDetailClient({ order: initialOrder }: Props) {
                 onChange={(e) => setNewStatus(e.target.value)}
                 className="w-full p-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface outline-none focus:ring-1 focus:ring-primary"
               >
-                {ALL_STATUSES.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
+                {TRACKING_STAGES.map((stage, index) => (
+                  <optgroup
+                    key={stage.key}
+                    label={`Tahap ${index + 1}: ${getStageLabel(stage, order.pickupMethod)}`}
+                  >
+                    {stage.statuses.map((st) => (
+                      <option key={st} value={st}>
+                        {ORDER_STATUS_LABELS[st]}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
+                <optgroup label="Lainnya">
+                  <option value="CANCELLED">{ORDER_STATUS_LABELS.CANCELLED}</option>
+                </optgroup>
               </select>
             </div>
 

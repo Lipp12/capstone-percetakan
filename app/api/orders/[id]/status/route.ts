@@ -7,8 +7,44 @@ import {
   evaluateProductionGate,
   productionGateMessage,
 } from "@/lib/order-rules";
+import {
+  REQUIRES_PAYMENT_STATUSES,
+  getOrderStatusLabel,
+  isOrderStatusCode,
+} from "@/lib/order-status-flow";
 
 export const dynamic = "force-dynamic";
+
+/**
+ * GET ringan untuk halaman Lacak Pesanan (customer): dipoll berkala agar
+ * perubahan status oleh admin langsung terlihat tanpa reload manual.
+ */
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const user = session.user as { id?: string; role?: string };
+  const isStaff = user.role === "ADMIN" || user.role === "OPERATOR";
+
+  const order = await prisma.order.findFirst({
+    where: isStaff ? { id: params.id } : { id: params.id, userId: user.id },
+    select: { id: true, status: true, updatedAt: true },
+  });
+
+  if (!order) {
+    return NextResponse.json({ error: "Pesanan tidak ditemukan" }, { status: 404 });
+  }
+
+  return NextResponse.json(
+    { status: order.status, updatedAt: order.updatedAt },
+    { headers: { "Cache-Control": "no-store" } }
+  );
+}
 
 export async function POST(
   req: NextRequest,
@@ -39,6 +75,9 @@ export async function POST(
     if (!status) {
       return NextResponse.json({ error: "Status wajib diisi" }, { status: 400 });
     }
+    if (!isOrderStatusCode(status)) {
+      return NextResponse.json({ error: "Status pesanan tidak dikenal" }, { status: 400 });
+    }
 
     const order = await prisma.order.findUnique({
       where: { id: orderId },
@@ -54,6 +93,24 @@ export async function POST(
     }
 
     const userName = session.user.name || "Admin";
+
+    // SINKRONISASI ADMIN ↔ CUSTOMER:
+    // Halaman Lacak Pesanan menampilkan "Menunggu Pembayaran" untuk pesanan
+    // yang belum lunas, apa pun status di database. Agar tampilan kedua sisi
+    // tidak pernah berbeda, status lanjutan hanya boleh disimpan bila lunas.
+    const paidInHistory =
+      order.status === "PAID" || order.statusHistory.some((h) => h.status === "PAID");
+    if (
+      (REQUIRES_PAYMENT_STATUSES as readonly string[]).includes(status) &&
+      !paidInHistory
+    ) {
+      return NextResponse.json(
+        {
+          error: `Status "${getOrderStatusLabel(status)}" hanya bisa dipilih setelah pembayaran lunas. Verifikasi pembayaran terlebih dahulu.`,
+        },
+        { status: 409 }
+      );
+    }
 
     // GUARD ATURAN BISNIS (server-side, tidak bisa di-bypass via API):
     // Pesanan tidak boleh masuk area antrean produksi kecuali pembayaran
@@ -125,7 +182,7 @@ export async function POST(
     }
 
     // Susun catatan log status
-    let statusNotes = notes || `Status diperbarui menjadi ${status}`;
+    let statusNotes = notes || `Status diperbarui menjadi ${getOrderStatusLabel(status)}`;
     if (courier) {
       statusNotes += ` [Kurir: ${courier}]`;
     }
@@ -143,6 +200,15 @@ export async function POST(
             changedBy: userName,
           },
         },
+      },
+      // Kembalikan data lengkap: halaman admin mengganti state order-nya
+      // dengan respons ini, jadi relasi (user, product, dst.) wajib ikut.
+      include: {
+        user: true,
+        product: true,
+        material: true,
+        finishings: { include: { finishing: true } },
+        statusHistory: { orderBy: { createdAt: "desc" } },
       },
     });
 

@@ -45,12 +45,15 @@ export default async function ProductDetailPage({ params }: Props) {
       comment: string | null;
       imageUrl: string | null;
       createdAt: Date;
+      customerName: string | null;
     }>>`
-      SELECT "id", "rating", "comment", "imageUrl", "createdAt"
-      FROM "Review"
-      WHERE "productId" = ${product.id}
-      ORDER BY "createdAt" DESC
-      LIMIT 5;
+      SELECT r."id", r."rating", r."comment", r."imageUrl", r."createdAt",
+             u."name" AS "customerName"
+      FROM "Review" r
+      LEFT JOIN "User" u ON u."id" = r."userId"
+      WHERE r."productId" = ${product.id}
+      ORDER BY r."createdAt" DESC
+      LIMIT 6;
     `,
     prisma.$queryRaw<Array<{ totalReviews: number; averageRating: number | null }>>`
       SELECT COUNT(*) AS "totalReviews", AVG("rating") AS "averageRating"
