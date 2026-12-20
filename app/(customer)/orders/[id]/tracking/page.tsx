@@ -97,7 +97,12 @@ export default async function OrderTrackingPage({ params }: Props) {
           <span>Kembali ke Riwayat Pesanan</span>
         </Link>
         <div className="flex items-center gap-2">
-          <OrderStatusBadge status={displayStatus} size="lg" />
+          <OrderStatusBadge
+            status={displayStatus}
+            size="lg"
+            customerFacing
+            pickupMethod={order.pickupMethod}
+          />
           <Link
             href={displayStatus === "DESIGN_REJECTED"
               ? `/order/${order.id}/upload`

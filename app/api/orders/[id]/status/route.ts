@@ -8,10 +8,12 @@ import {
   productionGateMessage,
 } from "@/lib/order-rules";
 import {
+  CUSTOMER_ONLY_STATUS_CODES,
   REQUIRES_PAYMENT_STATUSES,
   getOrderStatusLabel,
   isOrderStatusCode,
 } from "@/lib/order-status-flow";
+import { markOrderPaid } from "@/lib/payment-fulfillment";
 
 export const dynamic = "force-dynamic";
 
@@ -79,6 +81,14 @@ export async function POST(
       return NextResponse.json({ error: "Status pesanan tidak dikenal" }, { status: 400 });
     }
 
+    // "Selesai" hanya boleh dikonfirmasi oleh customer melalui tombol di halaman lacak pesanan.
+    if ((CUSTOMER_ONLY_STATUS_CODES as readonly string[]).includes(status)) {
+      return NextResponse.json(
+        { error: "Status Selesai hanya dapat dikonfirmasi oleh pelanggan." },
+        { status: 403 }
+      );
+    }
+
     const order = await prisma.order.findUnique({
       where: { id: orderId },
       include: {
@@ -93,6 +103,41 @@ export async function POST(
     }
 
     const userName = session.user.name || "Admin";
+
+    // Verifikasi lunas manual oleh admin/operator harus lewat jalur yang sama
+    // dengan Midtrans agar transaksi tercatat dan otomatis lanjut ke pengecekan desain.
+    if (status === "PAID") {
+      const result = await markOrderPaid({
+        orderId,
+        methodLabel: "Manual (Verifikasi Admin)",
+        note: notes || "Pembayaran diverifikasi manual oleh admin.",
+        changedBy: userName,
+      });
+
+      if (!result.processed && result.reason === "not_found") {
+        return NextResponse.json({ error: "Pesanan tidak ditemukan" }, { status: 404 });
+      }
+
+      const paidOrder = await prisma.order.findUnique({
+        where: { id: orderId },
+        include: {
+          user: true,
+          product: true,
+          material: true,
+          finishings: { include: { finishing: true } },
+          statusHistory: { orderBy: { createdAt: "desc" } },
+        },
+      });
+
+      return NextResponse.json({
+        message:
+          result.processed
+            ? "Pembayaran berhasil diverifikasi."
+            : "Pembayaran sudah tercatat sebelumnya.",
+        order: paidOrder,
+        alreadyPaid: !result.processed && result.reason === "already_paid",
+      });
+    }
 
     // SINKRONISASI ADMIN ↔ CUSTOMER:
     // Halaman Lacak Pesanan menampilkan "Menunggu Pembayaran" untuk pesanan

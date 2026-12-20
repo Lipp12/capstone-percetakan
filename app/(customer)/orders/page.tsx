@@ -6,7 +6,7 @@ import { getPaymentAwareOrderStatus } from "@/lib/order-rules";
 import Link from "next/link";
 import { ArrowLeft, Search, Package, Clock, CheckCircle2, AlertCircle, XCircle, RefreshCw, FileCheck, Printer, Scissors, PackageCheck } from "lucide-react";
 import CompleteOrderButton from "@/components/CompleteOrderButton";
-import { getOrderStatusLabel } from "@/lib/order-status-flow";
+import { getCustomerStatusLabel } from "@/lib/order-status-flow";
 
 export const dynamic = "force-dynamic";
 
@@ -83,7 +83,7 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
         order.product.name.toLocaleLowerCase("id-ID").includes(normalizedSearchQuery)
       );
 
-  // Label diambil dari lib/order-status-flow.ts agar sama dengan halaman Admin.
+  // Label tampilan customer disederhanakan ke 6 status yang disepakati tim.
   const statusStyle: Record<string, { color: string; icon: any }> = {
     PENDING_PAYMENT: { color: "bg-amber-100 text-amber-800 border-amber-300", icon: Clock },
     PAID: { color: "bg-blue-100 text-blue-800 border-blue-300", icon: CheckCircle2 },
@@ -101,16 +101,16 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
     Object.fromEntries(
       Object.entries(statusStyle).map(([code, style]) => [
         code,
-        { ...style, label: getOrderStatusLabel(code) },
+        { ...style, label: getCustomerStatusLabel(code) },
       ])
     );
 
   const filterTabs = [
     { id: "all", label: "Semua", count: displayOrders.length },
     { id: "pending", label: "Menunggu Pembayaran", count: displayOrders.filter((o) => o.displayStatus === "PENDING_PAYMENT").length },
-    { id: "design-checking", label: "Pengecekan Desain", count: displayOrders.filter((o) => o.displayStatus === "DESIGN_CHECKING").length },
+    { id: "design-checking", label: "Pengecekan Desain", count: displayOrders.filter((o) => o.displayStatus === "PAID" || o.displayStatus === "DESIGN_CHECKING").length },
     { id: "revision", label: "Revisi Desain", count: displayOrders.filter((o) => o.displayStatus === "DESIGN_REJECTED").length },
-    { id: "processing", label: "Diproses", count: displayOrders.filter((o) => ["PAID", "DESIGN_APPROVED", "IN_PRODUCTION", "FINISHING"].includes(o.displayStatus)).length },
+    { id: "processing", label: "Diproses", count: displayOrders.filter((o) => ["DESIGN_APPROVED", "IN_PRODUCTION", "FINISHING"].includes(o.displayStatus)).length },
     { id: "ready", label: "Siap Diambil", count: displayOrders.filter((o) => o.displayStatus === "READY" || o.displayStatus === "SHIPPING").length },
     { id: "completed", label: "Selesai", count: displayOrders.filter((o) => o.displayStatus === "COMPLETED").length },
   ];
@@ -123,9 +123,9 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
       case "pending":
         return order.displayStatus === "PENDING_PAYMENT";
       case "design-checking":
-        return order.displayStatus === "DESIGN_CHECKING";
+        return order.displayStatus === "PAID" || order.displayStatus === "DESIGN_CHECKING";
       case "processing":
-        return ["PAID", "DESIGN_APPROVED", "IN_PRODUCTION", "FINISHING"].includes(order.displayStatus);
+        return ["DESIGN_APPROVED", "IN_PRODUCTION", "FINISHING"].includes(order.displayStatus);
       case "revision":
         return order.displayStatus === "DESIGN_REJECTED";
       case "ready":
@@ -288,6 +288,7 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
             color: "bg-surface-container text-on-surface-variant border-outline-variant",
             icon: Package,
           };
+          const displayLabel = getCustomerStatusLabel(orderStatus, order.pickupMethod);
           const Icon = cfg.icon;
           const isCancelled = orderStatus === "CANCELLED";
           const isCompleted = orderStatus === "COMPLETED";
@@ -370,12 +371,12 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
                         className={`pointer-events-auto inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-bold border ${cfg.color} hover:bg-amber-200 transition`}
                       >
                         <span className="w-2 h-2 rounded-full bg-current mr-2" />
-                        {cfg.label}
+                        {displayLabel}
                       </Link>
                     ) : (
                       <span className={`inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-bold border ${cfg.color}`}>
                         <span className="w-2 h-2 rounded-full bg-current mr-2" />
-                        {cfg.label}
+                        {displayLabel}
                       </span>
                     )}
                     <span className="font-heading text-2xl font-extrabold text-on-surface mt-2">

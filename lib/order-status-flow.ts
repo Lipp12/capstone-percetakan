@@ -37,6 +37,60 @@ export const ORDER_STATUS_LABELS: Record<OrderStatusCode, string> = {
   CANCELLED: "Dibatalkan",
 };
 
+/**
+ * Label tampilan untuk sisi CUSTOMER.
+ * Disederhanakan ke 6 status yang disepakati tim:
+ * Menunggu Pembayaran, Pengecekan Desain, Revisi Desain, Diproses, Siap Diambil, Selesai.
+ * Status internal (PAID/DESIGN_APPROVED/IN_PRODUCTION/FINISHING) dipetakan ke "Diproses"
+ * agar konsisten dengan tab/filter customer.
+ */
+export function getCustomerStatusLabel(
+  status: string | null | undefined,
+  pickupMethod?: string | null
+): string {
+  if (!status) return "-";
+  switch (status) {
+    case "PENDING_PAYMENT":
+      return "Menunggu Pembayaran";
+    case "PAID":
+    case "DESIGN_CHECKING":
+      return "Pengecekan Desain";
+    case "DESIGN_REJECTED":
+      return "Revisi Desain";
+    case "DESIGN_APPROVED":
+    case "IN_PRODUCTION":
+    case "FINISHING":
+      return "Diproses";
+    case "READY":
+      return "Siap Diambil";
+    case "SHIPPING":
+      return pickupMethod === "PICKUP" ? "Siap Diambil" : "Dikirim";
+    case "COMPLETED":
+      return "Selesai";
+    case "CANCELLED":
+      return "Dibatalkan";
+    default:
+      return getOrderStatusLabel(status);
+  }
+}
+
+/** Status yang boleh dipilih admin lewat dropdown detail pesanan. */
+export const ADMIN_SETTABLE_STATUS_CODES = [
+  "PENDING_PAYMENT",
+  "PAID",
+  "DESIGN_CHECKING",
+  "DESIGN_REJECTED",
+  "DESIGN_APPROVED",
+  "IN_PRODUCTION",
+  "FINISHING",
+  "READY",
+  "SHIPPING",
+  "CANCELLED",
+] as const satisfies readonly OrderStatusCode[];
+
+/** Status yang hanya boleh dilakukan oleh customer (bukan admin/operator). */
+export const CUSTOMER_ONLY_STATUS_CODES = ["COMPLETED"] as const satisfies readonly OrderStatusCode[];
+
 export function isOrderStatusCode(value: unknown): value is OrderStatusCode {
   return typeof value === "string" && (ORDER_STATUS_CODES as readonly string[]).includes(value);
 }

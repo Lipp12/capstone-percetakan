@@ -7,8 +7,10 @@ import OrderStatusBadge from "@/components/OrderStatusBadge";
 import OrderProgressTimeline from "@/components/OrderProgressTimeline";
 import { getPaymentAwareOrderStatus } from "@/lib/order-rules";
 import {
+  CUSTOMER_ONLY_STATUS_CODES,
   ORDER_STATUS_LABELS,
   TRACKING_STAGES,
+  getCustomerStatusLabel,
   getOrderStatusLabel,
   getStageLabel,
 } from "@/lib/order-status-flow";
@@ -316,22 +318,31 @@ export default function OrderDetailClient({ order: initialOrder }: Props) {
                 onChange={(e) => setNewStatus(e.target.value)}
                 className="w-full p-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface outline-none focus:ring-1 focus:ring-primary"
               >
-                {TRACKING_STAGES.map((stage, index) => (
-                  <optgroup
-                    key={stage.key}
-                    label={`Tahap ${index + 1}: ${getStageLabel(stage, order.pickupMethod)}`}
-                  >
-                    {stage.statuses.map((st) => (
-                      <option key={st} value={st}>
-                        {ORDER_STATUS_LABELS[st]}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
+                {TRACKING_STAGES.map((stage, index) => {
+                  const adminStatuses = stage.statuses.filter(
+                    (st) => !(CUSTOMER_ONLY_STATUS_CODES as readonly string[]).includes(st)
+                  );
+                  if (adminStatuses.length === 0) return null;
+                  return (
+                    <optgroup
+                      key={stage.key}
+                      label={`Tahap ${index + 1}: ${getStageLabel(stage, order.pickupMethod)}`}
+                    >
+                      {adminStatuses.map((st) => (
+                        <option key={st} value={st}>
+                          {ORDER_STATUS_LABELS[st]} (Customer: {getCustomerStatusLabel(st, order.pickupMethod)})
+                        </option>
+                      ))}
+                    </optgroup>
+                  );
+                })}
                 <optgroup label="Lainnya">
                   <option value="CANCELLED">{ORDER_STATUS_LABELS.CANCELLED}</option>
                 </optgroup>
               </select>
+              <p className="mt-1.5 text-[11px] text-on-surface-variant/70">
+                Status <strong>Selesai</strong> dikonfirmasi oleh pelanggan dari halaman lacak pesanan.
+              </p>
             </div>
 
             {order.pickupMethod === "DELIVERY" && (
@@ -363,7 +374,7 @@ export default function OrderDetailClient({ order: initialOrder }: Props) {
 
           <button
             type="button"
-            disabled={loading}
+            disabled={loading || (CUSTOMER_ONLY_STATUS_CODES as readonly string[]).includes(newStatus)}
             onClick={() => handleUpdateStatus()}
             className="py-3 px-6 bg-primary hover:bg-primary/90 text-on-primary font-bold text-xs rounded-lg shadow-sm transition flex items-center justify-center gap-2 disabled:opacity-50"
           >

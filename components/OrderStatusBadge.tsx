@@ -1,11 +1,18 @@
 import React from "react";
-import { getOrderStatusLabel, type OrderStatusCode } from "@/lib/order-status-flow";
+import {
+  getCustomerStatusLabel,
+  getOrderStatusLabel,
+  type OrderStatusCode,
+} from "@/lib/order-status-flow";
 
 export type OrderStatus = OrderStatusCode;
 
 interface Props {
   status: string;
   size?: "sm" | "md" | "lg";
+  /** Tampilkan label sederhana 6-status untuk sisi customer. */
+  customerFacing?: boolean;
+  pickupMethod?: string | null;
 }
 
 // Label diambil dari lib/order-status-flow.ts agar sama persis di Admin & Customer.
@@ -23,7 +30,12 @@ const statusColors: Record<string, { bg: string; text: string; border: string }>
   CANCELLED: { bg: "bg-slate-100", text: "text-slate-600", border: "border-slate-300" },
 };
 
-export default function OrderStatusBadge({ status, size = "md" }: Props) {
+export default function OrderStatusBadge({
+  status,
+  size = "md",
+  customerFacing = false,
+  pickupMethod,
+}: Props) {
   const config = statusColors[status] || {
     bg: "bg-slate-100",
     text: "text-slate-700",
@@ -36,12 +48,16 @@ export default function OrderStatusBadge({ status, size = "md" }: Props) {
     lg: "text-sm px-3.5 py-1.5 font-semibold",
   }[size];
 
+  const label = customerFacing
+    ? getCustomerStatusLabel(status, pickupMethod)
+    : getOrderStatusLabel(status);
+
   return (
     <span
       className={`inline-flex items-center rounded-full border font-medium ${sizeClass} ${config.bg} ${config.text} ${config.border}`}
     >
       <span className="w-1.5 h-1.5 rounded-full mr-1.5 bg-current opacity-70" />
-      {getOrderStatusLabel(status)}
+      {label}
     </span>
   );
 }
