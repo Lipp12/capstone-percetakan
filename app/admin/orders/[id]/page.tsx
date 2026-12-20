@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import OrderDetailClient from "./OrderDetailClient";
+import { adminOrderDetailInclude } from "@/lib/order-detail";
 import AdminPageHeader from "@/components/AdminPageHeader";
 
 export const dynamic = "force-dynamic";
@@ -14,13 +15,7 @@ interface Props {
 export default async function AdminOrderDetailPage({ params }: Props) {
   const order = await prisma.order.findUnique({
     where: { id: params.id },
-    include: {
-      user: true,
-      product: true,
-      material: true,
-      finishings: { include: { finishing: true } },
-      statusHistory: { orderBy: { createdAt: "desc" } },
-    },
+    include: adminOrderDetailInclude,
   });
 
   if (!order) {
