@@ -35,9 +35,9 @@ export async function GET(req: NextRequest) {
 
     if (search) {
       where.OR = [
-        { orderNumber: { contains: search } },
-        { user: { name: { contains: search } } },
-        { product: { name: { contains: search } } },
+        { orderNumber: { contains: search, mode: "insensitive" } },
+        { user: { name: { contains: search, mode: "insensitive" } } },
+        { product: { name: { contains: search, mode: "insensitive" } } },
       ];
     }
 

@@ -29,9 +29,9 @@ export default async function AdminOrdersListPage({ searchParams }: Props) {
   }
   if (searchQuery) {
     where.OR = [
-      { orderNumber: { contains: searchQuery } },
-      { user: { name: { contains: searchQuery } } },
-      { product: { name: { contains: searchQuery } } },
+      { orderNumber: { contains: searchQuery, mode: "insensitive" } },
+      { user: { name: { contains: searchQuery, mode: "insensitive" } } },
+      { product: { name: { contains: searchQuery, mode: "insensitive" } } },
     ];
   }
 

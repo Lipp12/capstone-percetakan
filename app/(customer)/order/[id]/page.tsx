@@ -51,7 +51,7 @@ export default async function CustomOrderPage({ params, searchParams }: Props) {
       LIMIT 5;
     `,
     prisma.$queryRaw<Array<{ totalReviews: number; averageRating: number | null }>>`
-      SELECT COUNT(*) AS "totalReviews", AVG("rating") AS "averageRating"
+      SELECT COUNT(*)::int AS "totalReviews", AVG("rating")::float8 AS "averageRating"
       FROM "Review"
       WHERE "productId" = ${product.id};
     `,
