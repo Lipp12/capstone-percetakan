@@ -50,8 +50,8 @@ export default async function CustomerDashboardPage({ searchParams }: DashboardP
   if (selectedCategory !== "all") productWhere.category = selectedCategory;
   if (searchQuery) {
     productWhere.OR = [
-      { name: { contains: searchQuery } },
-      { description: { contains: searchQuery } },
+      { name: { contains: searchQuery, mode: "insensitive" } },
+      { description: { contains: searchQuery, mode: "insensitive" } },
     ];
   }
 

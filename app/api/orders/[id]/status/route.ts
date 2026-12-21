@@ -15,6 +15,9 @@ import {
 } from "@/lib/order-status-flow";
 import { markOrderPaid } from "@/lib/payment-fulfillment";
 
+import { consumeMaterialStockOnce, consumesMaterialStock } from "@/lib/material-stock";
+import { adminOrderDetailInclude } from "@/lib/order-detail";
+
 export const dynamic = "force-dynamic";
 
 /**
@@ -196,65 +199,40 @@ export async function POST(
       }
     }
 
-    // PENCATATAN PENGGUNAAN BAHAN OTOMATIS:
-    // Trigger saat status berubah ke IN_PRODUCTION
-    if (status === "IN_PRODUCTION" && order.status !== "IN_PRODUCTION") {
-      if (order.materialId) {
-        const isM2 = order.product.unit.toLowerCase() === "m2";
-        const area = isM2 ? (order.width || 1) * (order.height || 1) : 1;
-        const requiredQuantity = Number((area * order.quantity).toFixed(2));
-
-        // Catat ke MaterialUsage
-        await prisma.materialUsage.create({
-          data: {
-            materialId: order.materialId,
-            orderId: order.id,
-            quantity: requiredQuantity,
-            unit: order.material?.unit || order.product.unit,
-          },
-        });
-
-        // Kurangi stok material
-        await prisma.material.update({
-          where: { id: order.materialId },
-          data: {
-            stock: {
-              decrement: requiredQuantity,
-            },
-          },
-        });
-      }
-    }
-
     // Susun catatan log status
     let statusNotes = notes || `Status diperbarui menjadi ${getOrderStatusLabel(status)}`;
     if (courier) {
       statusNotes += ` [Kurir: ${courier}]`;
     }
 
-    // Update pesanan & buat history
-    const updatedOrder = await prisma.order.update({
-      where: { id: orderId },
-      data: {
-        status,
-        designNotes: notes || order.designNotes,
-        statusHistory: {
-          create: {
-            status,
-            notes: statusNotes,
-            changedBy: userName,
+    const updatedOrder = await prisma.$transaction(async (tx) => {
+      // PENGURANGAN STOK BAHAN OTOMATIS (fix Zildan): stok dipotong saat
+      // pesanan masuk tahap "Diproses" (IN_PRODUCTION) atau tahap sesudahnya,
+      // tepat satu kali per pesanan (idempotent). Dijalankan dalam transaksi
+      // agar catat-usage dan potong-stok selalu konsisten.
+      if (consumesMaterialStock(status)) {
+        await consumeMaterialStockOnce(tx, order);
+      }
+
+      // Update pesanan & buat history
+      return tx.order.update({
+        where: { id: orderId },
+        data: {
+          status,
+          designNotes: notes || order.designNotes,
+          statusHistory: {
+            create: {
+              status,
+              notes: statusNotes,
+              changedBy: userName,
+            },
           },
         },
-      },
-      // Kembalikan data lengkap: halaman admin mengganti state order-nya
-      // dengan respons ini, jadi relasi (user, product, dst.) wajib ikut.
-      include: {
-        user: true,
-        product: true,
-        material: true,
-        finishings: { include: { finishing: true } },
-        statusHistory: { orderBy: { createdAt: "desc" } },
-      },
+        // Kembalikan data lengkap: OrderDetailClient memakai respons ini
+        // untuk mengganti seluruh state order (termasuk order.user).
+        // Pakai adminOrderDetailInclude (tanpa password hash).
+        include: adminOrderDetailInclude,
+      });
     });
 
     return NextResponse.json({
