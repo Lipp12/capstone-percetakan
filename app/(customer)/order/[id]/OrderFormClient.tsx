@@ -346,7 +346,6 @@ export default function OrderFormClient({
                             : "border-outline-variant"
                         }`}
                       >
-                        {isSelected && <span className="w-1.5 h-1.5 bg-white rounded-full" />}
                       </span>
                     </div>
                     <span className="text-xs text-on-surface-variant block">

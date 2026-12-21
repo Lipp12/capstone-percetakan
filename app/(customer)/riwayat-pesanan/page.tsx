@@ -273,7 +273,6 @@ export default async function OrderHistoryPage({ searchParams }: Props) {
             return (
               <section key={monthKey}>
                 <div className="mb-3 flex items-center gap-3">
-                  <span className="h-2 w-2 rounded-full bg-[#b84b22]" />
                   <h2 className="text-xs font-extrabold uppercase tracking-wide text-[#603b27]">{monthLabel}</h2>
                   <span className="rounded-full bg-[#f0e9dd] px-2 py-0.5 text-[10px] text-[#746655]">
                     {monthOrders.length} pesanan

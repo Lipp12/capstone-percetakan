@@ -38,7 +38,6 @@ export default function AdminLoading() {
         </div>
         <div className="h-64 w-full bg-surface-container rounded-2xl flex items-center justify-center">
           <div className="flex items-center gap-2 text-outline text-xs">
-            <div className="w-2 h-2 rounded-full bg-primary-container animate-ping" />
             <span>Memuat data...</span>
           </div>
         </div>

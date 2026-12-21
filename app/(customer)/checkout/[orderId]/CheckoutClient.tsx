@@ -307,11 +307,8 @@ export default function CheckoutClient({ order }: Props) {
                     className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
                       isSelected ? "border-primary" : "border-outline-variant"
                     }`}
-                  >
-                    {isSelected && (
-                      <span className="h-2 w-2 rounded-full bg-primary" />
-                    )}
-                  </span>
+                  />
+
                 </button>
               );
             })}

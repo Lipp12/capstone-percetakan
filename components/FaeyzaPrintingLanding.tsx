@@ -160,7 +160,6 @@ export default function FaeyzaPrintingLanding() {
             {/* Sisi Kiri: Teks */}
             <div className="lg:col-span-6 text-left">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-pastel-sky/80 border border-sky-300/80 text-brand-navy font-bold text-xs tracking-wider uppercase mb-5 hard-shadow-sm">
-                <span className="w-2 h-2 rounded-full bg-sky-500 animate-pulse" />
                 Pesan Cetak Online Praktis &amp; Cepat
               </div>
 
@@ -276,7 +275,7 @@ export default function FaeyzaPrintingLanding() {
           ].map((text) => (
             <span key={text} className="mx-4 flex items-center">
               {text}
-              <span className="mx-3 text-yellow-300" aria-hidden="true">✿</span>
+              
             </span>
           ))}
         </div>
@@ -346,7 +345,7 @@ export default function FaeyzaPrintingLanding() {
                   {/* Card Background */}
                   <div className={`w-28 h-28 sm:w-32 sm:h-32 rounded-full border-4 border-white hard-shadow flex items-center justify-center p-3 relative overflow-hidden group-hover:scale-105 transition-transform duration-300 ${serviceColorClasses[svc.color]}`}>
                     <div className={`w-16 h-16 bg-white border border-amber-300 rounded shadow-sm p-1.5 flex flex-col justify-center items-center group-hover:-translate-y-1 transition-transform`}>
-                      <span className="text-xl">{svc.icon}</span>
+                      
                       <span className="text-[8px] font-bold text-amber-800 uppercase mt-1">{svc.emoji1}</span>
                       <span className="text-[7px] text-amber-600">{svc.emoji2}</span>
                     </div>
@@ -605,20 +604,20 @@ interface ServiceItem {
 }
 
 const servicePresentation: Record<string, { icon: string; emoji1: string; emoji2: string; color: ServiceItem["color"] }> = {
-  "banner-promosi": { icon: "🖨️", emoji1: "Roll-Up", emoji2: "Banner", color: "yellow" },
-  "poster-cetak-foto": { icon: "🖼️", emoji1: "ART PRINT", emoji2: "", color: "sky" },
-  "sticker-label": { icon: "🏷️", emoji1: "DIE-CUT", emoji2: "", color: "lavender" },
-  "kartu-identitas": { icon: "💳", emoji1: "ID & LANYARD", emoji2: "", color: "pink" },
-  "brosur-leaflet": { icon: "📄", emoji1: "ART PAPER", emoji2: "", color: "mint" },
-  "buku-dokumen": { icon: "📚", emoji1: "HARDCOVER", emoji2: "", color: "sky" },
-  "kemasan-packaging": { icon: "📦", emoji1: "BOX & BAG", emoji2: "", color: "butter" },
-  "stempel-flash": { icon: "🔖", emoji1: "FLASH", emoji2: "OTOMATIS", color: "pink" },
-  "apparel-sablon": { icon: "👕", emoji1: "DTF & SABLON", emoji2: "", color: "yellow" },
+  "banner-promosi": { icon: "", emoji1: "Roll-Up", emoji2: "Banner", color: "yellow" },
+  "poster-cetak-foto": { icon: "", emoji1: "ART PRINT", emoji2: "", color: "sky" },
+  "sticker-label": { icon: "", emoji1: "DIE-CUT", emoji2: "", color: "lavender" },
+  "kartu-identitas": { icon: "", emoji1: "ID & LANYARD", emoji2: "", color: "pink" },
+  "brosur-leaflet": { icon: "", emoji1: "ART PAPER", emoji2: "", color: "mint" },
+  "buku-dokumen": { icon: "", emoji1: "HARDCOVER", emoji2: "", color: "sky" },
+  "kemasan-packaging": { icon: "", emoji1: "BOX & BAG", emoji2: "", color: "butter" },
+  "stempel-flash": { icon: "", emoji1: "FLASH", emoji2: "OTOMATIS", color: "pink" },
+  "apparel-sablon": { icon: "", emoji1: "DTF & SABLON", emoji2: "", color: "yellow" },
 };
 
 const services: ServiceItem[] = SERVICE_CATEGORIES.map((cat) => ({
   href: categoryHref(cat),
-  icon: servicePresentation[cat.slug]?.icon ?? "🖨️",
+  icon: servicePresentation[cat.slug]?.icon ?? "",
   emoji1: servicePresentation[cat.slug]?.emoji1 ?? "",
   emoji2: servicePresentation[cat.slug]?.emoji2 ?? "",
   title: cat.label,

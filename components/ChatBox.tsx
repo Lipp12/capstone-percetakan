@@ -260,7 +260,7 @@ export default function ChatBox({
                 ...session,
                 messages: [
                   ...nextMessages,
-                  { role: "assistant", content: "⚠️ **Koneksi ke AI gagal.** Periksa koneksi internet atau konfigurasi API AI." },
+                  { role: "assistant", content: "**Koneksi ke AI gagal.** Periksa koneksi internet atau konfigurasi API AI." },
                 ],
               }
             : session,
@@ -386,7 +386,6 @@ export default function ChatBox({
                 <h3 className="text-sm font-bold text-on-surface">
                   {isAdmin ? "Chatbot Admin" : channel === "ai" ? "Chatbot AI Faeyza" : "Faeyza CS"}
                 </h3>
-                <span className="h-2 w-2 rounded-full bg-tertiary" />
               </div>
               <p className="mt-0.5 text-[10px] font-bold text-tertiary">
                 {channel === "ai" ? "AI aktif • bantuan otomatis 24/7" : "Online • biasanya membalas 1-2 menit"}
@@ -447,12 +446,7 @@ export default function ChatBox({
           })}
           {loading && (
             <div className="mb-3 flex items-center gap-2 rounded-full bg-surface-container px-3 py-2 text-[11px] text-on-surface-variant w-fit">
-              <span className="flex gap-1">
-                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary" />
-                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary [animation-delay:.15s]" />
-                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary [animation-delay:.3s]" />
-              </span>
-              {channel === "ai" ? "AI Faeyza sedang menjawab" : "Pesan dikirim ke Admin CS"}
+{channel === "ai" ? "AI Faeyza sedang menjawab" : "Pesan dikirim ke Admin CS"}
             </div>
           )}
           <div ref={messagesEndRef} />

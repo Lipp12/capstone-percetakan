@@ -56,7 +56,6 @@ export default function OrderStatusBadge({
     <span
       className={`inline-flex items-center rounded-full border font-medium ${sizeClass} ${config.bg} ${config.text} ${config.border}`}
     >
-      <span className="w-1.5 h-1.5 rounded-full mr-1.5 bg-current opacity-70" />
       {label}
     </span>
   );

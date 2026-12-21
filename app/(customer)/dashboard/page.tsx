@@ -8,8 +8,6 @@ import OrderStatusBadge from "@/components/OrderStatusBadge";
 import ProductCard from "@/components/ProductCard";
 import {
   ShoppingBag,
-  Clock,
-  CheckCircle2,
   ArrowRight,
   Printer,
   RefreshCw,
@@ -128,21 +126,18 @@ export default async function CustomerDashboardPage({ searchParams }: DashboardP
           <div className="grid grid-cols-3 gap-2 sm:flex sm:gap-3">
             <div className="rounded-xl bg-surface-container-lowest border border-outline-variant/50 px-3 py-2.5 sm:min-w-32">
               <div className="flex items-center gap-2 text-on-surface-variant">
-                <ShoppingBag className="h-4 w-4" />
                 <span className="text-[11px]">Pesanan</span>
               </div>
               <p className="mt-1 text-lg font-bold text-on-surface">{totalOrders}</p>
             </div>
             <div className="rounded-xl bg-primary-container/35 border border-primary-fixed-dim/30 px-3 py-2.5 sm:min-w-32">
               <div className="flex items-center gap-2 text-on-primary-fixed-variant">
-                <Clock className="h-4 w-4" />
                 <span className="text-[11px]">Berjalan</span>
               </div>
               <p className="mt-1 text-lg font-bold text-on-surface">{activeOrders}</p>
             </div>
             <div className="rounded-xl bg-tertiary-container/50 border border-tertiary-fixed-dim/40 px-3 py-2.5 sm:min-w-32">
               <div className="flex items-center gap-2 text-tertiary">
-                <CheckCircle2 className="h-4 w-4" />
                 <span className="text-[11px]">Selesai</span>
               </div>
               <p className="mt-1 text-lg font-bold text-on-surface">{completedOrders}</p>
@@ -190,7 +185,6 @@ export default async function CustomerDashboardPage({ searchParams }: DashboardP
         </div>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
           {categoryItems.map((item) => {
-            const Icon = item.icon;
             const categoryParam = item.label === "Cetak Kalender"
               ? null
               : item.label;
@@ -200,9 +194,6 @@ export default async function CustomerDashboardPage({ searchParams }: DashboardP
                 href={categoryParam ? `/dashboard?category=${encodeURIComponent(categoryParam)}` : "/katalog"}
                 className="flex min-w-0 flex-col items-center rounded-xl bg-surface-container-lowest p-2 text-center transition hover:-translate-y-1 hover:shadow-md"
               >
-                <div className={`mb-2 flex h-12 w-12 items-center justify-center rounded-full ${item.color}`}>
-                  <Icon className="h-6 w-6" />
-                </div>
                 <span className="w-full text-[10px] font-bold leading-tight text-on-surface sm:text-xs">
                   {item.label}
                 </span>

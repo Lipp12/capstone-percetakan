@@ -15,7 +15,6 @@ export default function FloatingSupport() {
             <span className="material-symbols-outlined text-[20px] text-tertiary group-hover:scale-110 transition-transform">
               support_agent
             </span>
-            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-tertiary ring-2 ring-surface-container-lowest" />
           </div>
           <div className="flex flex-col text-left">
             <span className="font-bold leading-none">Live Chat Admin</span>

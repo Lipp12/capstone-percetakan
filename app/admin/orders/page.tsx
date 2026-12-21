@@ -6,6 +6,7 @@ import { ORDER_STATUS_CODES, ORDER_STATUS_LABELS } from "@/lib/order-status-flow
 import { Search, ShoppingBag, Eye, ExternalLink, ChevronLeft, ChevronRight, ReceiptText, Clock3, CheckCircle2 } from "lucide-react";
 import AdminPageHeader from "@/components/AdminPageHeader";
 import AdminStatCard from "@/components/AdminStatCard";
+import OrderStatusFilter from "@/components/admin/OrderStatusFilter";
 
 export const dynamic = "force-dynamic";
 
@@ -106,23 +107,9 @@ export default async function AdminOrdersListPage({ searchParams }: Props) {
         />
       </div>
 
-      {/* Filter Status & Search Bar */}
-      <div className="flex flex-col items-center justify-between gap-4 rounded-xl bg-surface-container-lowest p-4 shadow-sm lg:flex-row">
-        <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto">
-          {statuses.map((st) => (
-            <Link
-              key={st.value}
-              href={`/admin/orders?status=${st.value}${searchQuery ? `&search=${searchQuery}` : ""}`}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
-                statusFilter === st.value
-                  ? "bg-primary text-on-primary shadow-sm"
-                  : "bg-surface-container text-on-surface-variant hover:bg-[#ece3d4]"
-              }`}
-            >
-              {st.label}
-            </Link>
-          ))}
-        </div>
+      {/* Filter Status (dropdown) & Search Bar */}
+      <div className="flex flex-col items-stretch justify-between gap-3 lg:flex-row lg:items-center">
+        <OrderStatusFilter statuses={statuses} value={statusFilter} searchQuery={searchQuery} />
 
         <form method="GET" action="/admin/orders" className="relative w-full lg:w-72">
           <input type="hidden" name="status" value={statusFilter} />

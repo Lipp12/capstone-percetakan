@@ -137,8 +137,7 @@ export default function DashboardClient({
               <span className="font-body-sm text-body-sm text-outline">
                 Gedung Workshop Lantai 1
               </span>
-              <span className="flex items-center gap-1 font-label-sm text-label-sm font-semibold text-secondary">
-                <span className="h-1.5 w-1.5 rounded-full bg-cmyk-cyan" />
+              <span className="font-label-sm text-label-sm font-semibold text-secondary">
                 Live Production
               </span>
             </div>
@@ -150,29 +149,6 @@ export default function DashboardClient({
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2 rounded-lg bg-surface-container-lowest p-3 shadow-sm">
-            <div className="flex items-center gap-2 rounded-md bg-surface-container-low px-3 py-1.5">
-              <span className="relative h-2.5 w-2.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cmyk-cyan opacity-75" />
-                <span className="relative block h-2.5 w-2.5 rounded-full bg-cmyk-cyan" />
-              </span>
-              <div>
-                <p className="font-label-sm text-label-sm font-bold text-on-surface">
-                  Roland Versa UV
-                </p>
-                <p className="font-body-sm text-body-sm text-secondary">Running</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 rounded-md bg-surface-container-low px-3 py-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-secondary" />
-              <div>
-                <p className="font-label-sm text-label-sm font-bold text-on-surface">
-                  Mimaki JV300
-                </p>
-                <p className="font-body-sm text-body-sm text-outline">Standby</p>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
 
